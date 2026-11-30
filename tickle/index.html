@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>간지럼 전염</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#40352a;
+  background:linear-gradient(170deg,#fff6d8,#ffe0e6 60%,#e4ecff)}
+#wrap{display:flex;flex-direction:column;align-items:center;height:100%}
+#hud{width:min(96vw,480px);padding:12px 4px 6px;box-sizing:border-box}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+#msg{text-align:center;font-size:14px;margin-top:6px;min-height:20px;opacity:.8}
+canvas{touch-action:none;display:block;cursor:pointer}
+#btns{display:flex;gap:10px;margin-top:10px}
+#btns button,.card button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer}
+#btns button{font-size:15px;padding:9px 18px;background:#fff;color:#6b4d2e;box-shadow:0 3px 0 #e0c9a8}
+#btns button:active{transform:translateY(2px);box-shadow:0 1px 0 #e0c9a8}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(70,50,30,.35)}
+.card{background:#fff;border-radius:24px;padding:22px 20px;width:min(86vw,360px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.card h1{margin:0 0 6px;font-size:26px;color:#f07a2c}
+.card p{font-size:15px;line-height:1.6;margin:8px 0 14px;white-space:pre-line}
+#ovC{display:block;margin:0 auto}
+.card button{font-size:18px;color:#fff;background:linear-gradient(#ffa24d,#f07a2c);padding:12px 28px;box-shadow:0 4px 0 #c85a14}
+.card button:active{transform:translateY(3px);box-shadow:0 1px 0 #c85a14}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div class="top"><span id="stage">1단계</span><span id="taps">누른 횟수 0</span></div>
+    <div id="msg">누르고 있으면 간지럼이 퍼질 칸이 보여요</div>
+  </div>
+  <canvas id="cv"></canvas>
+  <div id="btns"><button id="reset">↺ 이 판 다시</button><button id="hintB">💡 힌트</button></div>
+</div>
+<div id="ov"><div class="card"><h1 id="ovT"></h1><canvas id="ovC" width="160" height="160" class="hide"></canvas><p id="ovP"></p><button id="ovB"></button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+/* 동물 종류: 이름, 색, 퍼지는 칸 */
+const TYPES=[
+  {name:'토끼',col:'#ffe3ea',dark:'#e6a3b5',pat:[[0,-1],[0,1],[-1,0],[1,0]],desc:'위·아래·양옆 한 칸씩'},
+  {name:'게',col:'#ff9a76',dark:'#d9603a',pat:[[-1,0],[-2,0],[1,0],[2,0]],desc:'양옆으로 두 칸씩'},
+  {name:'기린',col:'#ffd46b',dark:'#c98f2a',pat:[[0,-1],[0,-2],[0,1],[0,2]],desc:'위아래로 두 칸씩'},
+  {name:'문어',col:'#c9a2ff',dark:'#8d5fd6',pat:[[-1,-1],[1,-1],[-1,1],[1,1]],desc:'대각선 네 칸'},
+  {name:'고슴도치',col:'#c79a72',dark:'#8a5f3a',pat:[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]],desc:'둘레 여덟 칸 모두'}];
+let N=3,cs=80,dpr=1,BW=240,PADT=24;
+let cells=[],start=[],scramble=new Set(),tapped=new Set(),taps=0,minTaps=0,hintUsed=false,hintCell=-1;
+let stage=1,playing=false,press=-1,now=0,texts=[],seen=new Set(),celebrate=0;
+try{stage=Math.max(1,parseInt(localStorage.getItem('tickle_stage'))||1);seen=new Set(JSON.parse(localStorage.getItem('tickle_seen')||'[]'))}catch(e){}
+
+/* ---------- 소리 ---------- */
+let ac=null;
+function initAudio(){if(ac){if(ac.state==="suspended")ac.resume();return;}try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function beep(f,d,type,v){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.4,t+d);
+  g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);}
+function giggle(){if(!ac)return;for(let i=0;i<3;i++)setTimeout(()=>beep(700+i*90+Math.random()*60,.07,'triangle',.08),i*70);}
+
+/* ---------- 단계 만들기 ---------- */
+function stageInfo(s){
+  const T=[[3,[0],1],[3,[0],2],[4,[0],3],[4,[0,1],3],[4,[0,1,2],4],[5,[0,1,2,3],4],[5,[0,1,2,3],5],[5,[0,1,2,3,4],5]];
+  if(s<=T.length){const[n,t,k]=T[s-1];return{n,types:t,k};}
+  const n=Math.min(7,5+Math.floor((s-8)/4));
+  return{n,types:[0,1,2,3,4],k:Math.min(Math.floor(n*n/2),5+Math.floor((s-8)/2))};
+}
+const inB=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+function targets(i){const x=i%N,y=i/N|0,out=[];for(const[dx,dy]of TYPES[cells[i].t].pat){if(inB(x+dx,y+dy))out.push((y+dy)*N+x+dx);}return out;}
+function buildStage(){
+  const info=stageInfo(stage);N=info.n;
+  for(let tries=0;tries<200;tries++){
+    cells=[];for(let i=0;i<N*N;i++)cells.push({t:info.types[Math.random()*info.types.length|0],happy:true,flipT:9,prev:true,wig:9,seed:Math.random()*5});
+    // 새로 나온 동물은 꼭 한 마리 이상 넣기
+    info.types.forEach((t,k)=>{if(!cells.some(c=>c.t===t))cells[Math.random()*cells.length|0].t=t;});
+    scramble=new Set();const idx=[...Array(N*N).keys()].sort(()=>Math.random()-.5);
+    for(const i of idx){if(scramble.size>=info.k)break;scramble.add(i);}
+    for(const i of scramble)for(const j of targets(i))cells[j].happy=!cells[j].happy;
+    if(cells.filter(c=>!c.happy).length>=2)break;
+  }
+  start=cells.map(c=>c.happy);minTaps=Math.min(scramble.size,minSolve());
+  newTypes=info.types.filter(t=>!seen.has(t));
+}
+// 가장 적게 누르는 횟수: 0/1 연립방정식을 풀고, 남는 자유도를 모두 따져 가장 적은 답을 찾는다
+function minSolve(){
+  const M=N*N,B=i=>1n<<BigInt(i),rows=[];
+  for(let j=0;j<M;j++)rows.push({m:0n,r:start[j]?0:1});
+  for(let i=0;i<M;i++)for(const j of targets(i))rows[j].m|=B(i);
+  const piv=[];let row=0;
+  for(let col=0;col<M&&row<M;col++){const bit=B(col);let p=-1;for(let k=row;k<M;k++)if(rows[k].m&bit){p=k;break;}
+    if(p<0)continue;[rows[row],rows[p]]=[rows[p],rows[row]];
+    for(let k=0;k<M;k++)if(k!==row&&(rows[k].m&bit)){rows[k].m^=rows[row].m;rows[k].r^=rows[row].r;}
+    piv.push(col);row++;}
+  let x=0n;piv.forEach((c,k)=>{if(rows[k].r)x|=B(c);});
+  const ps=new Set(piv),basis=[];
+  for(let f=0;f<M;f++){if(ps.has(f))continue;let v=B(f);piv.forEach((c,k)=>{if(rows[k].m&B(f))v|=B(c);});basis.push(v);}
+  const pc=v=>{let n=0;while(v){v&=v-1n;n++;}return n;};
+  let best=x,bw=pc(x);
+  if(basis.length<=16){let cur=x;for(let g=1;g<(1<<basis.length);g++){cur^=basis[31-Math.clz32(g&-g)];const w=pc(cur);if(w<bw){bw=w;best=cur;}}}
+  else{let imp=true;while(imp){imp=false;for(const v of basis){const w=pc(best^v);if(w<bw){best^=v;bw=w;imp=true;}}}}
+  return bw;
+}
+let newTypes=[],pend=[];
+function resetBoard(){pend.forEach(clearTimeout);pend=[];cells.forEach((c,i)=>{c.happy=start[i];c.prev=c.happy;c.flipT=9;c.wig=9;});tapped=new Set();taps=0;hintCell=-1;press=-1;}
+
+/* ---------- 그리기 ---------- */
+function drawAnimal(g,cx,cy,size,t,happy,sx,sy,laugh){
+  const r=size*.34,T=TYPES[t];
+  g.save();g.translate(cx,cy+r);g.scale(sx,sy);g.translate(0,-r);
+  g.fillStyle='rgba(0,0,0,.1)';g.beginPath();g.ellipse(0,r*1.02,r*.9,r*.18,0,0,7);g.fill();
+  g.fillStyle=T.col;g.strokeStyle=T.dark;g.lineWidth=size*.03;
+  // 종류별 머리 장식
+  if(t===0){for(const s of[-1,1]){g.beginPath();g.ellipse(s*r*.42,-r*1.15,r*.22,r*.6,s*.15,0,7);g.fill();g.stroke();
+      g.fillStyle='#ffb3c6';g.beginPath();g.ellipse(s*r*.42,-r*1.1,r*.1,r*.4,s*.15,0,7);g.fill();g.fillStyle=T.col;}}
+  if(t===1){for(const s of[-1,1]){g.beginPath();g.arc(s*r*1.15,-r*.2,r*.3,0,7);g.fill();g.stroke();
+      g.fillStyle='#fff8f0';g.beginPath();g.moveTo(s*r*1.15,-r*.2);g.arc(s*r*1.15,-r*.2,r*.31,-Math.PI/2-.4,-Math.PI/2+.4);g.fill();g.fillStyle=T.col;}}
+  if(t===2){for(const s of[-1,1]){g.fillStyle=T.col;g.strokeStyle=T.dark;g.lineWidth=size*.03;g.beginPath();g.ellipse(s*r*.95,-r*.45,r*.26,r*.12,s*-.5,0,7);g.fill();g.stroke();}for(const s of[-1,1]){g.strokeStyle=T.dark;g.lineWidth=size*.05;g.beginPath();g.moveTo(s*r*.35,-r*.8);g.lineTo(s*r*.4,-r*1.2);g.stroke();
+      g.fillStyle=T.dark;g.beginPath();g.arc(s*r*.4,-r*1.25,r*.1,0,7);g.fill();g.fillStyle=T.col;}g.lineWidth=size*.03;}
+  if(t===4){g.fillStyle=T.dark;g.beginPath();for(let i=0;i<=12;i++){const a=Math.PI*(1.05+i*.075),rr=i%2?r*1.05:r*1.32;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr+r*.05);}g.closePath();g.fill();g.fillStyle=T.col;}
+  // 몸통(머리)
+  g.beginPath();
+  if(t===3){g.moveTo(-r,r*.1);g.bezierCurveTo(-r*1.05,-r*1.2,r*1.05,-r*1.2,r,r*.1);
+    for(let i=0;i<5;i++){const x0=r-i*r*.4;g.quadraticCurveTo(x0-r*.2,r*1.15,x0-r*.4,r*.55);}g.closePath();}
+  else g.ellipse(0,0,r,r*.92,0,0,7);
+  g.fillStyle=T.col;g.fill();g.strokeStyle=T.dark;g.lineWidth=size*.03;g.stroke();
+  if(t===2){g.fillStyle='rgba(180,110,40,.45)';for(const[a,b,c]of[[-.55,-.35,.14],[.5,-.45,.11],[.6,.35,.13],[-.5,.45,.1]]){g.beginPath();g.arc(a*r,b*r,c*r,0,7);g.fill();}}
+  // 고슴도치는 얼굴 부분을 밝게
+  if(t===4){g.fillStyle='#f3dcc2';g.beginPath();g.ellipse(0,r*.18,r*.78,r*.62,0,0,7);g.fill();}
+  // 머리 윤기
+  g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(-r*.45,-r*.5,r*.2,r*.11,-.6,0,7);g.fill();
+  g.beginPath();g.arc(-r*.18,-r*.66,r*.05,0,7);g.fill();
+  if(!happy&&!laugh){g.fillStyle='rgba(110,130,175,.22)';g.beginPath();g.ellipse(0,0,r,r*.92,0,0,7);g.fill();}
+  // 얼굴 (눈은 크고 낮게)
+  const dark='#3b2a22',ey=r*.08,ex=r*.36,er=r*.17;g.lineCap='round';g.lineJoin='round';g.strokeStyle=dark;g.fillStyle=dark;g.lineWidth=size*.035;
+  const blush=(a,w)=>{g.fillStyle='rgba(255,105,140,'+a+')';for(const s of[-1,1]){g.beginPath();g.ellipse(s*r*.62,r*.32,r*w,r*w*.6,0,0,7);g.fill();}};
+  const bigEye=x=>{g.fillStyle=dark;g.beginPath();g.ellipse(x,ey,er*.9,er,0,0,7);g.fill();
+    g.fillStyle='#fff';g.beginPath();g.arc(x-er*.3,ey-er*.38,er*.38,0,7);g.fill();g.beginPath();g.arc(x+er*.32,ey+er*.4,er*.17,0,7);g.fill();};
+  if(laugh){
+    blush(.6,.19);g.strokeStyle=dark;
+    for(const s of[-1,1]){g.beginPath();g.moveTo(s*ex-s*er*.9,ey-er*.6);g.lineTo(s*ex+s*er*.5,ey);g.lineTo(s*ex-s*er*.9,ey+er*.6);g.stroke();}
+    g.fillStyle=dark;g.beginPath();g.moveTo(-r*.2,r*.3);g.quadraticCurveTo(0,r*.75,r*.2,r*.3);g.closePath();g.fill();
+    g.fillStyle='#ff7a8f';g.beginPath();g.ellipse(0,r*.5,r*.1,r*.07,0,0,7);g.fill();
+  }else if(happy){
+    blush(.5,.17);bigEye(-ex);bigEye(ex);g.strokeStyle=dark;g.lineWidth=size*.03;
+    g.beginPath();g.arc(-r*.08,r*.34,r*.08,.1*Math.PI,.9*Math.PI);g.arc(r*.08,r*.34,r*.08,.1*Math.PI,.9*Math.PI);g.stroke();
+  }else{
+    // 볼 빵빵 삐침: 반쯤 감은 눈 + 뾰로통한 입
+    blush(.4,.2);
+    for(const s of[-1,1]){const x=s*ex;g.save();g.beginPath();g.rect(x-er,ey-er*.1,er*2,er*1.2);g.clip();
+      g.fillStyle=dark;g.beginPath();g.ellipse(x,ey,er*.9,er,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x+er*.25,ey+er*.35,er*.2,0,7);g.fill();g.restore();
+      g.strokeStyle=dark;g.lineWidth=size*.03;g.beginPath();g.moveTo(x-er,ey-er*.1);g.lineTo(x+er,ey-er*.1);g.stroke();}
+    g.beginPath();g.moveTo(-r*.12,r*.44);g.quadraticCurveTo(0,r*.32,r*.12,r*.44);g.stroke();
+    // 심술 표시
+    g.strokeStyle='#ff5a6a';g.lineWidth=size*.03;const vx=r*.72,vy=-r*.72,v=r*.13;
+    g.beginPath();for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){g.moveTo(vx+a*v*.35,vy+b*v);g.quadraticCurveTo(vx+a*v*.35,vy+b*v*.35,vx+a*v,vy+b*v*.35);}g.stroke();
+  }
+  g.restore();
+}
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,BW,BW+PADT);ctx.translate(0,PADT);
+  ctx.fillStyle='rgba(255,255,255,.6)';rr(ctx,0,0,BW,BW,cs*.25);ctx.fill();
+  const prev=press>=0?new Set(targets(press)):null;
+  for(let i=0;i<N*N;i++){const x=i%N,y=i/N|0;
+    ctx.fillStyle=(x+y)%2?'rgba(255,200,150,.22)':'rgba(255,255,255,.3)';rr(ctx,x*cs+3,y*cs+3,cs-6,cs-6,cs*.18);ctx.fill();
+    if(prev&&prev.has(i)){ctx.fillStyle='rgba(255,170,60,'+(.35+.15*Math.sin(now*10))+')';rr(ctx,x*cs+3,y*cs+3,cs-6,cs-6,cs*.18);ctx.fill();}
+    if(i===press){ctx.strokeStyle='#f07a2c';ctx.lineWidth=3;rr(ctx,x*cs+4,y*cs+4,cs-8,cs-8,cs*.18);ctx.stroke();}
+    if(i===hintCell){ctx.strokeStyle='rgba(60,170,255,'+(.6+.4*Math.sin(now*8))+')';ctx.lineWidth=4;rr(ctx,x*cs+4,y*cs+4,cs-8,cs-8,cs*.18);ctx.stroke();}}
+  for(let i=0;i<N*N;i++){const c=cells[i],x=i%N,y=i/N|0;
+    let sx=1,sy=1,mood=c.happy,jump=0;
+    if(c.flipT<.3){const k=c.flipT/.3;sx=Math.abs(Math.cos(k*Math.PI));if(k<.5)mood=c.prev;}
+    if(c.wig<.6){const k=c.wig;sx*=1+.12*Math.sin(k*40)*(1-k/.6);sy*=1-.1*Math.sin(k*40)*(1-k/.6);}
+    else sy*=1+.025*Math.sin(now*2.4+c.seed);
+    if(celebrate>0)jump=Math.abs(Math.sin(now*9+i*.7))*cs*.12;
+    drawAnimal(ctx,(x+.5)*cs,(y+.55)*cs-jump,cs,c.t,mood,Math.max(.05,sx),sy,c.wig<.6||celebrate>0);}
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const t of texts){ctx.globalAlpha=1-t.t/.8;ctx.font='900 '+cs*.24+'px "Malgun Gothic",sans-serif';
+    ctx.lineWidth=cs*.05;ctx.strokeStyle='#fff';ctx.strokeText(t.s,t.x,t.y-t.t*cs*.6);ctx.fillStyle='#f07a2c';ctx.fillText(t.s,t.x,t.y-t.t*cs*.6);}
+  ctx.globalAlpha=1;
+}
+
+/* ---------- 놀이 ---------- */
+const LAUGH=['히히','키득','낄낄','ㅋㅋ','호호'];
+function tap(i){
+  if(!playing)return;initAudio();
+  const c=cells[i];c.wig=0;taps++;
+  if(tapped.has(i))tapped.delete(i);else tapped.add(i);
+  texts.push({s:LAUGH[Math.random()*LAUGH.length|0],x:(i%N+.5)*cs,y:((i/N|0)+.2)*cs,t:0});giggle();
+  targets(i).forEach((j,k)=>{pend.push(setTimeout(()=>{const d=cells[j];d.prev=d.happy;d.happy=!d.happy;d.flipT=0;
+    beep(d.happy?620:240,.12,d.happy?'sine':'square',.06);},80+k*40));});
+  if(hintCell>=0&&!solution().has(hintCell)){hintCell=-1;$('msg').textContent='누르고 있으면 간지럼이 퍼질 칸이 보여요';}
+  pend.push(setTimeout(check,80+targets(i).length*40+320));
+}
+function solution(){const s=new Set(scramble);for(const i of tapped){if(s.has(i))s.delete(i);else s.add(i);}return s;}
+function check(){
+  if(!playing||!cells.every(c=>c.happy))return;
+  playing=false;celebrate=1.2;
+  [523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,.18,'triangle',.1),k*110));
+  const stars=hintUsed?Math.min(2,taps<=minTaps?3:taps<=minTaps+3?2:1):(taps<=minTaps?3:taps<=minTaps+3?2:1);
+  try{localStorage.setItem('tickle_stage',String(stage+1))}catch(e){}
+  setTimeout(()=>showOv(stage+'단계 성공!','★'.repeat(stars)+'☆'.repeat(3-stars)+'\n'+taps+'번 눌렀어요 (가장 적게: '+minTaps+'번)','다음 단계',()=>{stage++;startStage();}),1100);
+}
+function startStage(){
+  buildStage();resetBoard();hintUsed=false;resize();updateHud();
+  $('msg').textContent='누르고 있으면 간지럼이 퍼질 칸이 보여요';
+  if(newTypes.length){showIntro(newTypes[0]);return;}
+  playing=true;hideOv();
+}
+function showIntro(t){
+  const oc=$('ovC'),g=oc.getContext('2d');oc.classList.remove('hide');
+  g.clearRect(0,0,160,160);
+  // 3x3 미니 판에 퍼지는 칸 그리기 (게·기린은 5x5)
+  const big=TYPES[t].pat.some(([a,b])=>Math.abs(a)>1||Math.abs(b)>1),n=big?5:3,c=160/n,m=(n-1)/2;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const hit=TYPES[t].pat.some(([a,b])=>a===x-m&&b===y-m);
+    g.fillStyle=hit?'#ffc27a':(x===m&&y===m?'#fff3e0':'#f4ede4');rr(g,x*c+2,y*c+2,c-4,c-4,c*.2);g.fill();}
+  drawAnimal(g,80,80+c*.05,c,t,true,1,1,false);
+  showOv('새 친구: '+TYPES[t].name,TYPES[t].name+(TYPES[t].name==='기린'?'을':'를')+' 누르면 '+TYPES[t].desc+'에\n간지럼이 퍼져요 (주황색 칸)','알겠어요',()=>{seen.add(t);try{localStorage.setItem('tickle_seen',JSON.stringify([...seen]))}catch(e){}newTypes.shift();if(newTypes.length)showIntro(newTypes[0]);else{playing=true;hideOv();}});
+}
+function showOv(t,p,b,fn){$('ovT').textContent=t;$('ovP').textContent=p;$('ovB').textContent=b;$('ovB').onclick=()=>{initAudio();$('ovC').classList.add('hide');fn();};$('ov').classList.remove('hide');}
+function hideOv(){$('ov').classList.add('hide');$('ovC').classList.add('hide');}
+function updateHud(){$('stage').textContent=stage+'단계';$('taps').textContent='누른 횟수 '+taps;}
+
+/* ---------- 입력 ---------- */
+function cellAt(e){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/cs),y=Math.floor((e.clientY-r.top-PADT)/cs);return inB(x,y)?y*N+x:-1;}
+cv.addEventListener('pointerdown',e=>{if(!playing||e.button>0)return;initAudio();press=cellAt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(press<0)return;const i=cellAt(e);if(i>=0)press=i;});
+cv.addEventListener('pointerup',e=>{if(press<0)return;const i=cellAt(e);press=-1;if(i>=0){tap(i);updateHud();}});
+cv.addEventListener('pointercancel',()=>{press=-1;});
+$('reset').onclick=()=>{if(!playing)return;resetBoard();$('msg').textContent='누르고 있으면 간지럼이 퍼질 칸이 보여요';updateHud();beep(300,.1);};
+$('hintB').onclick=()=>{if(!playing)return;initAudio();const s=[...solution()];if(!s.length)return;hintCell=s[Math.random()*s.length|0];hintUsed=true;beep(880,.1);
+  $('msg').textContent='파란 테두리 친구를 눌러 보세요 (힌트를 쓰면 별은 최대 2개)';};
+
+/* ---------- 매 프레임 ---------- */
+function resize(){
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  const used=$('hud').offsetHeight+$('btns').offsetHeight+34;
+  BW=Math.floor(Math.min(window.innerWidth-16,480,(window.innerHeight-used)/(1+.3/N)));cs=BW/N;PADT=Math.round(cs*.3);
+  cv.width=BW*dpr;cv.height=(BW+PADT)*dpr;cv.style.width=BW+'px';cv.style.height=(BW+PADT)+'px';
+}
+window.addEventListener('resize',resize);
+let last=performance.now();
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;
+  for(const c of cells){c.flipT+=dt;c.wig+=dt;}
+  for(const x of texts)x.t+=dt;texts=texts.filter(x=>x.t<.8);
+  if(celebrate>0)celebrate-=dt;
+  draw();requestAnimationFrame(frame);}
+buildStage();resetBoard();resize();
+showOv('간지럼 전염','동물 친구를 누르면 간지럼을 타서 낄낄 웃어요.\n웃음은 옆 친구들에게 퍼져서 기분을 뒤집어요.\n삐친 친구는 웃고, 웃던 친구는 삐쳐요!\n모두 웃게 만들면 성공이에요.\n동물마다 간지럼이 퍼지는 모양이 달라요.',stage+'단계 시작',()=>{startStage();});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
