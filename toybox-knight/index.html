@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14121f">
+<title>Toybox Knight</title>
+<link rel="stylesheet" href="style.css?v=2612060423">
+</head>
+<body>
+<canvas id="screen"></canvas>
+
+<!-- 터치 버튼 -->
+<div id="touch" hidden>
+  <div id="pad"><span class="btn" id="bL">◀</span><span class="btn" id="bR">▶</span></div>
+  <span class="btn" id="bA" aria-label="베기">⚔</span>
+  <span class="btn big" id="bJ" aria-label="점프">▲</span>
+</div>
+<button id="bPause" class="round" hidden aria-label="일시정지">⏸</button>
+
+<!-- 화면들 -->
+<section id="title" class="panel">
+  <h1 class="logo">Toybox<br>Knight</h1>
+  <p class="sub">꼬마 양철 기사의 한밤 모험</p>
+  <div class="row">
+    <button id="tStart" class="main">시작</button>
+  </div>
+  <div class="row small">
+    <button id="tFull">전체 화면</button>
+    <button id="tEasy">쉬움: 끔</button>
+    <button id="tMusic">음악: 켬</button>
+    <button id="tSfx">효과음: 켬</button>
+  </div>
+  <p id="tIos" class="hint" hidden>홈 화면에 추가하면 화면이 꽉 차요</p>
+  <p class="hint keys">키보드: ←→ 이동 · 스페이스 점프 · Z 베기 · Esc 멈춤</p>
+</section>
+
+<section id="select" class="panel" hidden>
+  <header><h2>판 고르기</h2><div id="sInfo" class="info"></div></header>
+  <div id="sGrid" class="grid"></div>
+  <div class="row"><button id="sShop" class="main">장난감 가게</button><button id="sBack">처음으로</button></div>
+</section>
+
+<section id="shop" class="panel" hidden>
+  <header><h2>장난감 가게</h2><div id="shInfo" class="info"></div><button id="shBack" class="main">판 고르기로</button></header>
+  <div id="shTalk" class="talk"></div>
+  <div id="shList" class="shoplist"></div>
+</section>
+
+<section id="pause" class="panel dim" hidden>
+  <h2>잠깐 멈춤</h2>
+  <div class="row"><button id="pGo" class="main">이어 하기</button></div>
+  <div class="row small"><button id="pMusic">음악</button><button id="pSfx">효과음</button><button id="pQuit">판 고르기로</button></div>
+</section>
+
+<section id="result" class="panel dim" hidden>
+  <h2 id="rTitle">판 깸!</h2>
+  <div id="rBody" class="info big"></div>
+  <div class="row"><button id="rGo" class="main">다음</button></div>
+</section>
+
+<section id="dead" class="panel dim" hidden>
+  <h2>쓰러졌어요</h2>
+  <div class="row"><button id="dGo" class="main">다시 하기</button><button id="dQuit">판 고르기로</button></div>
+</section>
+
+<section id="turn" hidden><div class="phone">📱</div><p>가로로 돌려 주세요</p></section>
+<div id="toast" hidden></div>
+
+<script src="audio.js?v=2612060423"></script>
+<script src="levels.js?v=2612060423"></script>
+<script src="engine.js?v=2612060423"></script>
+<script src="game.js?v=2612060423"></script>
+<script src="bosses.js?v=2612060423"></script>
+<script src="ui.js?v=2612060423"></script>
+</body>
+</html>
