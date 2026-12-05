@@ -128,21 +128,31 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) { e.preventDefault(); setKey(k, false); } });
 addEventListener('blur', () => { for (const k in keys) setKey(k, false); });
 
-// 터치: 왼쪽 묶음은 손가락 위치로 ◀/▶(미끄러뜨려 바꿔 누름), 점프·베기는 각자
+// 터치 이동: 떠다니는 조이스틱. 왼쪽 절반에 엄지를 댄 자리가 가운데, 좌우로 DEAD 넘게 밀면 그쪽으로 걸음
 const touchEl = document.getElementById('touch');
-const pad = document.getElementById('pad');
-const padPointers = new Map();
-function padUpdate() {
-  let l = false, r = false;
-  const rect = pad.getBoundingClientRect();
-  for (const x of padPointers.values()) { if (x - rect.left < rect.width / 2) l = true; else r = true; }
-  setKey('left', l); setKey('right', r);
-  document.getElementById('bL').classList.toggle('on', l);
-  document.getElementById('bR').classList.toggle('on', r);
+const stick = document.getElementById('stick'), stickBase = document.getElementById('stickBase'), stickKnob = document.getElementById('stickKnob');
+const STICK = { DEAD: 10, R: 36 };   // 멈춤 범위·손잡이 최대 거리(CSS 점)
+let stickId = null, stickX = 0;
+function stickHome() {   // 손을 뗐을 때: 왼쪽 아래 기본 자리에 흐리게
+  stickBase.style.left = 'calc(64px + env(safe-area-inset-left))'; stickBase.style.top = 'calc(100% - 64px - env(safe-area-inset-bottom))';
+  stickKnob.style.transform = ''; stickBase.classList.remove('on');
 }
-pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); padPointers.set(e.pointerId, e.clientX); padUpdate(); Audio2.wake(); });
-pad.addEventListener('pointermove', e => { if (padPointers.has(e.pointerId)) { padPointers.set(e.pointerId, e.clientX); padUpdate(); } });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, e => { padPointers.delete(e.pointerId); padUpdate(); });
+function stickMove(cx) {
+  let dx = cx - stickX;
+  if (Math.abs(dx) > STICK.R) { stickX = cx - Math.sign(dx) * STICK.R; dx = Math.sign(dx) * STICK.R; stickBase.style.left = stickX + 'px'; }   // 가운데가 손가락을 따라와 반대로 빨리 꺾임
+  stickKnob.style.transform = `translateX(${dx}px)`;
+  setKey('left', dx < -STICK.DEAD); setKey('right', dx > STICK.DEAD);
+}
+stick.addEventListener('pointerdown', e => {
+  e.preventDefault(); Audio2.wake(); if (stickId !== null) return;
+  stickId = e.pointerId; stick.setPointerCapture(e.pointerId); stickX = e.clientX;
+  stickBase.style.left = e.clientX + 'px'; stickBase.style.top = e.clientY + 'px'; stickBase.classList.add('on'); stickMove(e.clientX);
+});
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e.clientX); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(ev, e => {
+  if (e.pointerId !== stickId) return; stickId = null; setKey('left', false); setKey('right', false); stickHome();
+});
+stickHome();
 function holdButton(id, key) {
   const el = document.getElementById(id); const ids = new Set();
   el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); ids.add(e.pointerId); setKey(key, true); el.classList.add('on'); Audio2.wake(); });

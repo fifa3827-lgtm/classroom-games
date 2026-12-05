@@ -18,17 +18,19 @@ function refreshTitle() {
   for (const id of ['tMusic', 'pMusic']) $(id).textContent = '음악: ' + (Audio2.musicOn ? '켬' : '끔');
   for (const id of ['tSfx', 'pSfx']) $(id).textContent = '효과음: ' + (Audio2.sfxOn ? '켬' : '끔');
 }
-tap('tStart', () => openSelect());
+tap('tStart', () => { if (isTouch) goFull(); openSelect(); });
 tap('tEasy', () => { SV.easy = !SV.easy; writeSave(); refreshTitle(); toast(SV.easy ? '쉬움: 하트가 두 배예요' : '보통 하트로 돌아왔어요'); });
 for (const id of ['tMusic', 'pMusic']) tap(id, () => { Audio2.setMusic(!Audio2.musicOn); refreshTitle(); });
 for (const id of ['tSfx', 'pSfx']) tap(id, () => { Audio2.setSfx(!Audio2.sfxOn); refreshTitle(); });
-tap('tFull', () => {
+function goFull() {   // 휴대폰·태블릿에서만(컴퓨터는 버튼으로). 아이폰은 막혀 있어 아무 일 없음
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (req) Promise.resolve(req.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
-});
+  if (req && !(document.fullscreenElement || document.webkitFullscreenElement)) Promise.resolve(req.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+}
+tap('tFull', goFull);
+tap('pFull', goFull);
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (isIOS && !navigator.standalone) { $('tIos').hidden = false; $('tFull').hidden = true; }
+if (isIOS && !navigator.standalone) { $('tIos').hidden = false; $('tFull').hidden = true; $('pFull').hidden = true; }
 
 // ---------- 판 고르기 ----------
 const isOpen = i => i === 0 || SV.cleared[ORDER[i]] || SV.cleared[ORDER[i - 1]] || Q.get('all') === '1';

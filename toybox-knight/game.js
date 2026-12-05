@@ -34,7 +34,7 @@ const damage = () => SWORDS[SV.eq.sword].atk + power();
 
 // ---------- 적 표 ----------
 const FOES = {
-  m: { art: 'mouse', w: 24, h: 16, hp: 2, xp: 2 },
+  m: { art: 'mouse', w: 24, h: 16, hp: 1, xp: 2 },
   b: { art: 'ball', w: 22, h: 22, hp: 3, xp: 3 },
   s: { art: 'soldier', w: 20, h: 40, hp: 4, xp: 5 },
   h: { art: 'heli', w: 28, h: 20, hp: 3, xp: 4 },
@@ -310,7 +310,7 @@ function afterMove(h, dt) {
 function slashBox(h) {
   const sw = SWORDS[SV.eq.sword];
   if (sw.spin && !h.ground) return { x: h.x - 24, y: h.y - 8, w: h.w + 48, h: h.h + 14 };
-  const r = 30 * sw.reach;
+  const r = 36 * sw.reach;
   return { x: h.face > 0 ? h.x + h.w / 2 : h.x + h.w / 2 - r, y: h.y + h.h - 38, w: r, h: 28 };
 }
 function stabBox(h) { return { x: h.x - 2, y: h.y + h.h - 6, w: h.w + 4, h: 16 }; }

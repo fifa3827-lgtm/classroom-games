@@ -11,12 +11,15 @@ html, body { margin: 0; height: 100%; background: #0b0a12; overflow: hidden; tou
   border: 3px solid rgba(20, 18, 31, .35); pointer-events: auto; }
 .btn.on { background: rgba(255, 244, 224, .7); }
 .btn.big { width: 84px; height: 84px; font-size: 32px; }
-#pad { position: absolute; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
-  width: 156px; height: 72px; pointer-events: auto; }
-#bL { left: 0; top: 0; pointer-events: none; }
-#bR { left: 84px; top: 0; pointer-events: none; }
-#bJ { right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
-#bA { right: calc(16px + 84px + 12px + env(safe-area-inset-right)); bottom: calc(16px + 6px + env(safe-area-inset-bottom)); }
+/* 떠다니는 조이스틱: 왼쪽 절반 어디든 엄지를 대면 그 자리에 생김 */
+#stick { position: absolute; left: 0; top: 0; width: 50%; height: 100%; pointer-events: auto; }
+#stickBase { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  background: rgba(255, 244, 224, .18); border: 3px solid rgba(255, 244, 224, .35); opacity: .6; }
+#stickBase.on { opacity: 1; }
+#stickKnob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+  background: rgba(255, 244, 224, .55); border: 3px solid rgba(20, 18, 31, .35); }
+#bJ { right: calc(16px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
+#bA { right: calc(16px + 84px + 14px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
 .round { position: fixed; width: 48px; height: 48px; border-radius: 50%; border: 0; font-size: 20px;
   background: rgba(255, 244, 224, .35); color: #14121f; }
 #bPause { top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
