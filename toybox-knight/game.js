@@ -1,6 +1,6 @@
 'use strict';
 // 게임 본체: 저장, 주인공, 적, 장치, 카메라, 그리기, 판 흐름
-const PH = { G: 1000, V0: 360, VAIR: 300, WALK: 90, RUN: 140, RAMP: 0.6, MAXFALL: 420, GLIDE: 50, CUT: 140,
+const PH = { G: 1000, V0: 360, VAIR: 300, WALK: 90, RUN: 140, RAMP: 0.6, MAXFALL: 420, GLIDE: 50, CUT: 140, MINJ: 0.12,
   COYOTE: 0.1, BUFFER: 0.1, SLASH: 0.15, SLASH_CD: 0.3, STAB_HOLD: 0.25, WIND_HOLD: 0.5, STAB_V: 300,
   DASH_T: 0.4, DASH_V: 220, DASH_CD: 1, INVULN: 1, HW: 14, HH: 42 };
 
@@ -118,7 +118,7 @@ function spawnFoe(c, cx, footY, opts) {
 
 function newHero(x, y) {
   return { x, y, w: PH.HW, h: PH.HH, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, airJumps: 0, jumpWait: -1, runT: 0,
-    slashT: 0, slashCd: 0, holdT: 0, holding: false, stab: false, wind: false, windT: 0, dashT: 0, dashCd: 0, glide: false,
+    slashT: 0, slashCd: 0, jumpT: 9, cutReq: false, holdT: 0, holding: false, stab: false, wind: false, windT: 0, dashT: 0, dashCd: 0, glide: false,
     inv: 0, hurtT: 0, hearts: 3, anim: 'idle', animT: 0, onMover: null, dead: false, lastGroundFeet: y + PH.HH, stepT: 0, hitList: null };
 }
 
@@ -233,7 +233,10 @@ function updateHero(dt) {
     if (h.ground) { h.jumpWait = -1; doJump(h, PH.V0); }
     else { h.jumpWait -= dt; if (h.jumpWait < 0 && hasSkill('glide')) { h.glide = !h.glide; if (h.glide) Audio2.sfx('glide'); } }
   }
-  if (released.jump && h.vy < -PH.CUT) h.vy = -PH.CUT;
+  // 톡 눌러도 최소 0.12초는 올라감(아주 낮은 점프로 구덩이에 빠지지 않게), 그 뒤 손을 뗐으면 점프를 자름
+  if (released.jump) h.cutReq = true;
+  h.jumpT += dt;
+  if (h.cutReq && h.jumpT >= PH.MINJ) { h.cutReq = false; if (h.vy < -PH.CUT) h.vy = -PH.CUT; }
 
   // --- 베기 ---
   if (pressed.slash && !stunned) {
@@ -282,7 +285,7 @@ function updateHero(dt) {
   afterMove(h, dt);
 }
 function doJump(h, v, air) {
-  h.vy = -v; h.ground = false; h.coyote = 0; h.jumpWait = -1; h.stab = false;
+  h.vy = -v; h.ground = false; h.coyote = 0; h.jumpWait = -1; h.stab = false; h.jumpT = 0; h.cutReq = false;
   Audio2.sfx(air ? 'air' : 'jump');
   if (air) for (let i = 0; i < 5; i++) W.fx.push({ k: 'spark', x: h.x + h.w / 2, y: h.y + h.h, vx: (Math.random() - 0.5) * 80, vy: 40 + Math.random() * 40, t: 0.3 });
 }
