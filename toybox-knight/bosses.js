@@ -231,7 +231,7 @@ function drawBoss(e, cx, cy) {
   if (e.boss === 'worm') for (const x0 of [0, RW - 32]) drawPile(x0 - cx, GY - cy);
   if (e.dead) return;
   const warnFlash = e.st === 'warn' && Math.floor(e.t * 7) % 2 === 0;
-  const flip = e.face > 0;
+  const flip = ['train', 'crab', 'spider'].includes(e.boss) ? e.face < 0 : e.face > 0;   // 기차·게·거미 그림은 오른쪽, 나머지는 왼쪽을 봄
   const fx = Math.round(e.x + e.w / 2 - cx), fy = Math.round(e.y + e.h - cy);
   let fr = null;
   switch (e.boss) {
@@ -269,7 +269,7 @@ function drawKingHead(e, cx, cy, flash) {
   // 용수철(코드로 그림)
   ctx.fillStyle = '#c8ced8';
   for (let y = boxTop - 2; y > top + 36; y -= 4) { ctx.fillRect(mx - 6, y, 12, 2); ctx.fillStyle = (ctx.fillStyle === '#c8ced8') ? '#8a92a0' : '#c8ced8'; }
-  if (flash || e.flash > 0) drawFlash('king', 'punchhead', mx, top + 40 + 1, e.face > 0); else drawFrame('king', 'punchhead', mx, top + 40 + 1, e.face > 0);
+  if (flash || e.flash > 0) drawFlash('king', 'punchhead', mx, top + 40 + 1, e.face < 0); else drawFrame('king', 'punchhead', mx, top + 40 + 1, e.face < 0);   // 대왕 머리 그림은 오른쪽을 봄
   // 주먹(장갑): 높이 60~80
   const g = gloveBox(e);
   if (g || (e.st === 'warn' && e.atk === 'punch')) {

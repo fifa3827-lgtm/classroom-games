@@ -649,7 +649,7 @@ function draw() {
     if (e.boss) { drawBoss(e, cx, cy); continue; }
     const fr = foeFrame(e);
     const fx = e.x + e.w / 2 - cx, fy = e.y + e.h - cy + (e.type === 'h' ? 0 : 1);
-    const flip = e.face > 0;   // 적 그림은 왼쪽을 봄
+    const flip = e.face < 0;   // 적 그림은 오른쪽을 봄
     if (e.flash > 0) drawFlash(e.art, fr, fx, fy, flip); else drawFrame(e.art, fr, fx, fy, flip);
     if ((e.type === 's' && e.st === 'wind') || (e.type === 'f' && e.st === 'crouch') || (e.type === 'h' && e.warn)) { textShadow('!', Math.round(fx - 1), Math.round(e.y - cy - 10), '#ffd25a'); }
   }
