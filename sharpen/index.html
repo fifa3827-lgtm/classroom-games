@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sharpen · 하루 3분 두뇌 쪽지시험</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* 모눈 노트 + 스티커: 모눈종이 바탕, 굵은 먹 테두리, 노란 형광펜, 빨간 마커 */
+:root{--바탕:#f6f5ef;--모눈:#e6e4da;--종이:#fff;--먹:#161616;--연필:#161616;--흐림:#6d6c66;--빨강:#f0383b;--노랑:#ffe14d;--칸:#1f9d63;--칸연:#16161633;--연초:#e3f5ea;--불:#ffe14d;--그림자:4px 4px 0 var(--먹);--테:2.5px solid var(--먹)}
+*{box-sizing:border-box}
+/* 글자 크기가 화면 크기를 따라 커지고 작아진다: 휴대폰 15px ~ 전자칠판 28px */
+html{font-size:clamp(15px,calc(.6vw + 1vh),28px);-webkit-text-size-adjust:100%}
+html,body{margin:0;color:var(--먹);font-family:Pretendard,'Pretendard Variable',system-ui,sans-serif;line-height:1.55;font-weight:500;word-break:keep-all}
+body{background-color:var(--바탕);background-image:linear-gradient(var(--모눈) 1px,transparent 1px),linear-gradient(90deg,var(--모눈) 1px,transparent 1px);background-size:1.6rem 1.6rem}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.종이{width:min(100%,62rem);margin:0 auto;min-height:100vh;min-height:100dvh;padding:2rem max(clamp(1rem,4vw,3rem),env(safe-area-inset-right)) 4.5rem max(clamp(1rem,4vw,3rem),env(safe-area-inset-left));position:relative}
+@media (min-width:62rem){.종이{margin:1.5rem auto;min-height:calc(100dvh - 3rem)}}
+[hidden]{display:none!important}
+.연필글{font-family:'Nanum Pen Script',cursive;color:var(--빨강);line-height:1;font-weight:400}
+.링크{all:unset;cursor:pointer;padding:.3rem .8rem;font-size:1rem;font-weight:700;min-height:2.75rem;display:inline-flex;align-items:center;gap:.3rem;border:var(--테);border-radius:.7rem;background:var(--종이);box-shadow:3px 3px 0 var(--먹)}
+.링크:hover{background:var(--노랑)}
+.링크:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--먹)}
+:focus-visible{outline:3px solid var(--칸);outline-offset:3px}
+.스티커{background:var(--종이);border:var(--테);border-radius:.9rem;box-shadow:var(--그림자)}
+.형광{background:linear-gradient(transparent 38%,var(--노랑) 38% 92%,transparent 92%);padding:0 .25em}
+
+/* 첫 화면 */
+.제호{display:flex;justify-content:center;margin:0 auto;transform:rotate(-1.5deg)}
+.제호 span{width:clamp(2.6rem,11vw,4.6rem);aspect-ratio:1;border:var(--테);margin-left:-2.5px;background:var(--종이);display:grid;place-items:center;font-weight:900;font-size:clamp(1.9rem,8vw,3.3rem);line-height:1;box-shadow:0 4px 0 var(--먹)}
+.제호 span:first-child{background:var(--빨강);color:#fff}
+.부제{text-align:center;font-size:clamp(1.05rem,3.6vw,1.45rem);font-weight:800;margin:1rem 0 0}
+.부제 span{background:var(--노랑);border:var(--테);padding:.15rem .8rem;border-radius:.5rem;display:inline-block;transform:rotate(1deg)}
+.표지{display:grid;grid-template-columns:1fr minmax(7rem,24%);gap:1.5rem;align-items:center;margin-top:1.6rem;padding:1.2rem 1.4rem}
+.표지 img{width:100%;max-width:10rem;height:auto;justify-self:end}
+.표지 p{font-size:1.12rem;margin:0}
+.표지 .연필글{font-size:2rem;display:inline-block;margin-top:.4rem;transform:rotate(-2deg)}
+@media (max-width:560px){.표지{grid-template-columns:1fr auto}.표지 img{width:6.5rem}}
+.문항{list-style:none;padding:0;margin:1.6rem 0 0;display:grid;gap:.8rem}
+@media (min-width:48rem){.문항{grid-template-columns:1fr 1fr;gap:1rem 1.2rem}}
+.문항 .줄{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:.8rem;align-items:center;width:100%;padding:.55rem .9rem .55rem .6rem;font-size:1.2rem;font-weight:800;min-height:3.6rem;background:var(--종이);border:var(--테);border-radius:.9rem;box-shadow:var(--그림자);transition:transform .1s,box-shadow .1s}
+.문항 .줄:hover{background:#fffbe0}
+.문항 .줄:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--먹)}
+.문항 .줄 img{width:2.8rem;height:2.8rem;flex:none}
+.문항 .줄 .이름{flex:1}
+.문항 .줄 .연필글{font-size:1.65rem;white-space:nowrap}
+.문항 .줄 .연필글.처음{color:var(--흐림)}
+.문항 .줄 .꺾쇠{font-weight:900;color:var(--흐림)}
+
+/* 레벨: 왼쪽은 문항 머리, 오른쪽은 칭찬 도장 카드 */
+.위줄{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:1.05rem}
+.위줄 b{font-weight:800;background:var(--노랑);border:var(--테);border-radius:.5rem;padding:.1rem .7rem;transform:rotate(-1deg);text-align:right}
+.레벨판{display:grid;gap:1.4rem 2.4rem;margin-top:1rem}
+@media (min-width:48rem),(orientation:landscape) and (min-width:34rem){.레벨판{grid-template-columns:minmax(14rem,2fr) 3fr;align-items:start}}
+.머리{display:grid;grid-template-columns:1fr auto;grid-template-areas:"번호 그림" "이름 그림" "설명 설명" "기록 기록" "도전 도전";column-gap:1rem;align-items:end}
+@media (min-width:48rem),(orientation:landscape) and (min-width:34rem){.머리{grid-template-columns:1fr;grid-template-areas:"그림" "번호" "이름" "설명" "기록" "도전";position:sticky;top:1rem}}
+.문항번호{grid-area:번호;margin:0;color:var(--흐림);font-size:.95rem;font-weight:700}
+.게임이름{grid-area:이름;margin:.2rem 0 0;font-size:clamp(2rem,1.4rem + 2vw,2.7rem);font-weight:900;line-height:1.15;justify-self:start}
+.머리 img{grid-area:그림;width:clamp(5.5rem,24vw,8rem);height:auto;justify-self:end}
+@media (min-width:48rem),(orientation:landscape) and (min-width:34rem){.머리 img{width:min(100%,11rem);justify-self:start;margin-bottom:.4rem}}
+@media (orientation:landscape) and (max-height:540px){.머리 img{width:5.5rem}.레벨판{grid-template-columns:minmax(12rem,2fr) 3fr}.도장판{gap:.3rem}}
+.설명{grid-area:설명;font-size:1.08rem;margin:.8rem 0 0;line-height:1.6;color:#3b3b37}
+.기록줄{grid-area:기록;margin:.9rem 0 0;font-size:1.9rem}
+.기록줄.처음{color:var(--흐림)}
+#도전단추{grid-area:도전;justify-content:center;margin-top:1.1rem;font-size:1.25rem;min-height:3.6rem}
+.도장카드{padding:.9rem clamp(.7rem,2vw,1.3rem) 1.2rem}
+.카드머리{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.카드머리 b{font-weight:900;font-size:1.15rem}
+.범례{display:flex;gap:1rem;font-size:.85rem;color:var(--흐림);font-weight:700}
+.범례 i{font-style:normal;color:var(--빨강)}
+.도장판{display:grid;grid-template-columns:repeat(5,1fr);border-top:var(--테);border-left:var(--테)}
+@media (min-width:30rem){.도장판{grid-template-columns:repeat(6,1fr)}}
+.도장판 button{all:unset;box-sizing:border-box;aspect-ratio:1;border-right:var(--테);border-bottom:var(--테);display:grid;place-items:center;font-size:1.25rem;font-weight:800;color:#b3b2aa;position:relative;cursor:pointer;background:var(--종이)}
+.도장판 button:disabled{cursor:default;background:#f1f0ea}
+.도장판 button:not(:disabled):hover{background:#fffbe0}
+.도장판 .통과{color:var(--먹)}
+.도장판 .통과::before{content:'';position:absolute;inset:14%;border:3px solid var(--빨강);border-radius:50% 46% 52% 48%;transform:rotate(var(--기울기,-8deg))}
+.도장판 .만점::after{content:'';position:absolute;inset:6%;border:2px solid var(--빨강);border-radius:48% 52% 46% 50%;transform:rotate(calc(var(--기울기,-8deg) * -1))}
+.도장판 .다음{background:var(--노랑)!important;color:var(--먹);font-weight:900}
+
+/* 풀이: 한 화면에 다 들어오게 */
+.종이[data-화면="풀이"]{padding-bottom:1rem}
+#풀이{height:calc(100dvh - 3.2rem);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;grid-template-areas:"위" "무대" "시간" "콤보" "채점";gap:.3rem}
+@media (min-width:62rem){#풀이{height:calc(100dvh - 6.2rem)}}
+#풀이 .위줄{grid-area:위}
+.무대{grid-area:무대;display:flex;flex-direction:column;gap:.8rem;min-height:0}
+.문제부{flex:1;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem}
+.답부{flex:none;width:min(100%,34rem);margin:0 auto}
+.답부:empty{display:none}
+.안내말{font-weight:800;font-size:clamp(1.05rem,5cqw,1.6rem);text-align:center;margin:0;flex:none;line-height:1.3}
+.안내말 b{font-weight:900;color:var(--빨강)}
+.칸줄{display:flex;justify-content:center;--s:min(calc(96cqw / var(--n)),60cqh,8rem)}
+.칸줄>div{width:var(--s);height:var(--s);border:var(--테);margin-left:-2.5px;background:var(--종이);display:grid;place-items:center;font-size:calc(var(--s) * .62);font-weight:900;line-height:1}
+.칸줄>div:first-child{border-radius:.6rem 0 0 .6rem}.칸줄>div:last-child{border-radius:0 .6rem .6rem 0}.칸줄>div:only-child{border-radius:.6rem}
+.칸줄 .틀림,.수열 .틀림{color:var(--빨강)}
+.칸줄 .긴답{font-size:calc(var(--s) * .44)}
+.칸줄 .지금{background:var(--노랑)}
+.시간{grid-area:시간;height:1.5rem;width:min(80%,30rem);margin:.3rem auto .5rem;position:relative}
+.시간 i{position:absolute;left:0;top:.35rem;height:.8rem;background:var(--노랑);border:var(--테);border-radius:.5rem;width:100%}
+.시간 b{position:absolute;top:0;width:2.4rem;height:1.5rem;margin-left:-.3rem;background:linear-gradient(90deg,var(--빨강) 0 66%,#f4c58a 66% 86%,var(--먹) 86%);clip-path:polygon(0 0,66% 0,100% 50%,66% 100%,0 100%)}
+.시간.쉼{opacity:.35}
+.시간.급함 i{background:var(--빨강)}
+.시간.급함 b{animation:떨림 .25s infinite}
+@keyframes 떨림{50%{transform:translateY(-2px)}}
+.보기{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}
+.보기 button{all:unset;box-sizing:border-box;cursor:pointer;min-height:3.6rem;padding:.4rem 1rem;font-size:2rem;font-weight:900;display:flex;gap:.8rem;align-items:center;background:var(--종이);border:var(--테);border-radius:.9rem;box-shadow:var(--그림자);position:relative;line-height:1.1;transition:transform .08s,box-shadow .08s}
+.보기.작게 button{font-size:1.45rem}
+.보기 button:hover:not(:disabled){background:#fffbe0}
+.보기 button:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--먹)}
+.보기 button:disabled{cursor:default}
+.보기 button>span{font-size:1.1rem;font-weight:700;color:var(--흐림)}
+.보기 button.틀린답{background:#ffe3e3;border-color:var(--빨강)}
+.보기 button.맞힌답{background:var(--연초);border-color:var(--칸)}
+.보기 button.정답보기{background:var(--연초);border-color:var(--칸)}
+.보기.잠금 button{opacity:.35}
+.색점{width:1em;height:1em;border-radius:50%;flex:none;border:2px solid var(--먹)}
+.흔들{animation:흔들 .3s}
+@keyframes 흔들{25%{rotate:-5deg}75%{rotate:5deg}}
+.콤보{grid-area:콤보;text-align:center;font-size:1.8rem;height:1.8rem;margin:.1rem 0}
+.채점줄{grid-area:채점;display:grid;grid-template-columns:repeat(10,1fr);width:min(100%,34rem);margin:0 auto;border:var(--테);border-radius:.5rem;background:var(--종이);overflow:visible}
+.채점줄 div{aspect-ratio:1;max-height:3rem;border-right:1.5px solid var(--칸연);position:relative;font-size:.75rem;font-weight:700;color:#b3b2aa;display:flex;align-items:flex-end;justify-content:center}
+.채점줄 div:last-child{border-right:0}
+svg.표{position:absolute;left:-14%;top:-14%;width:128%;height:128%;overflow:visible;pointer-events:none}
+svg.표 path{fill:none;stroke:var(--빨강);stroke-width:4.5;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200;animation:긋기 .32s ease-out forwards}
+svg.표 path+path{animation-delay:.22s;stroke-width:3}
+@keyframes 긋기{to{stroke-dashoffset:0}}
+
+/* 판: 남은 자리에 맞는 정사각형(또는 정해진 비율) */
+.판자{--w:min(100cqw,calc((100cqh - 2.8rem) * var(--비,1)));width:var(--w);aspect-ratio:var(--비,1);position:relative;flex:none}
+.판자.테{border:var(--테);border-radius:.6rem;background:var(--종이)}
+.점{position:absolute;width:calc(var(--w) * var(--d));aspect-ratio:1;border-radius:50%;background:var(--먹);translate:-50% -50%}
+.판자.다시보기 .점{opacity:.35}
+.순서 button{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;width:calc(var(--w) * var(--d));aspect-ratio:1;border-radius:50%;border:var(--테);background:var(--종이);box-shadow:2px 2px 0 var(--먹);translate:-50% -50%;display:grid;place-items:center;font-size:calc(var(--w) * var(--d) * .46);font-weight:900;line-height:1;z-index:1}
+.순서 button.눌림{background:var(--노랑)}
+.순서 button.알림{border-color:var(--빨강);border-width:3.5px;color:var(--빨강)}
+.순서 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.순서 polyline{fill:none;stroke:var(--빨강);stroke-width:.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.격자{display:grid;grid-template-columns:repeat(var(--g),1fr);grid-template-rows:repeat(var(--g),1fr);border-top:var(--테);border-left:var(--테);background:var(--종이)}
+.격자 button{all:unset;box-sizing:border-box;cursor:pointer;border-right:var(--테);border-bottom:var(--테);position:relative;transition:background .15s}
+.격자 button:disabled{cursor:default}
+.격자 .켜짐{background:var(--불)}
+.격자 .찾음::after,.격자 .놓침::after{content:'';position:absolute;inset:18%;border:3.5px solid var(--빨강);border-radius:50%}
+.격자 .놓침::after{border-style:dashed}
+.격자 .헛{background:repeating-linear-gradient(45deg,transparent 0 8px,#f0383b33 8px 11px)}
+.카드판{display:grid;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr);gap:calc(var(--w) * .03)}
+.카드판 button{all:unset;box-sizing:border-box;cursor:pointer;border:var(--테);border-radius:.6rem;background:var(--종이);box-shadow:2px 2px 0 var(--먹);display:grid;place-items:center;font-size:calc(var(--w) / var(--c) * .48);line-height:1;transition:transform .18s}
+.카드판 button.덮임{color:transparent;background-color:var(--노랑);background-image:linear-gradient(#16161626 1.5px,transparent 1.5px),linear-gradient(90deg,#16161626 1.5px,transparent 1.5px);background-size:25% 25%;background-position:center}
+.카드판 button.뒤집기{animation:뒤집기 .25s}
+@keyframes 뒤집기{50%{transform:scaleX(0)}}
+.카드판 button.물음{outline:3.5px solid var(--빨강);outline-offset:3px}
+.카드판 button.맞음{border-color:var(--칸);background:var(--연초)}
+.카드판 button.아님{border-color:var(--빨강);color:var(--빨강)}
+.카드판 button:disabled{cursor:default}
+.수열{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--q) * .35);--q:min(calc(92cqw / var(--n) / 2.4),28cqh,4.4rem)}
+.수열 span{min-width:calc(var(--q) * 1.6);padding:0 .15em;font-size:var(--q);font-weight:900;line-height:1.25;text-align:center;border-bottom:var(--테)}
+.수열 .빈칸{border:2.5px dashed var(--빨강);border-radius:.4rem;color:var(--빨강);background:var(--종이)}
+.수열 .빈칸.맞음{border-style:solid;border-color:var(--칸);color:var(--칸);background:var(--연초)}
+.수열 i{font-style:normal;font-size:calc(var(--q) * .6);color:var(--흐림)}
+.숫자판{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;width:min(100%,22rem);margin:0 auto}
+.숫자판 button{all:unset;box-sizing:border-box;cursor:pointer;min-height:2.9rem;border:var(--테);border-radius:.7rem;background:var(--종이);box-shadow:3px 3px 0 var(--먹);display:grid;place-items:center;font-size:1.5rem;font-weight:800}
+.숫자판 button:hover:not(:disabled){background:#fffbe0}
+.숫자판 button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--먹)}
+.숫자판 button.작은글{font-size:1rem;color:var(--흐림)}
+.숫자판 button:disabled{opacity:.35;cursor:default}
+
+/* 낮고 넓은 화면(가로 휴대폰): 문제 왼쪽, 답 오른쪽 */
+@media (orientation:landscape) and (max-height:540px){
+  .종이[data-화면="풀이"]{padding-top:.6rem;padding-bottom:.6rem}
+  /* 시간·콤보·채점줄은 오른쪽 옆 칸으로 보내 판에 높이를 준다 */
+  #풀이{height:calc(100dvh - 1.8rem);grid-template-columns:minmax(0,1fr) 10rem;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"위 위" "무대 시간" "무대 콤보" "무대 채점";column-gap:1.2rem}
+  .무대{gap:.5rem}
+  .답부{width:100%}
+  .보기{grid-template-columns:repeat(4,1fr);gap:.5rem}
+  .보기 button{min-height:2.7rem;font-size:1.6rem;padding:.3rem .6rem;gap:.4rem;box-shadow:3px 3px 0 var(--먹)}
+  .숫자판{grid-template-columns:repeat(6,1fr);gap:.3rem;width:100%}
+  .숫자판 button{min-height:2.5rem;font-size:1.2rem}
+  .시간{width:calc(100% - 2.2rem);margin:.6rem 0 .2rem}
+  .채점줄{grid-template-columns:repeat(5,1fr);align-self:start}
+  .채점줄 div{max-height:2rem;border-bottom:1.5px solid var(--칸연)}
+  .콤보{font-size:1.4rem;height:1.5rem}
+  #결과{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:1.5rem;padding-top:0}
+  #결과 .도장자리{grid-row:1/4;grid-column:1;margin:0;min-height:0}
+  #결과 .도장{width:8.5rem;font-size:1.4rem}
+  #결과 .도장.작은{width:5rem;font-size:1.05rem}
+  #결과 .점수,#결과 .한마디,#결과 .단추줄{grid-column:2}
+  #결과 .점수 .연필글{font-size:3.2rem}
+  #결과 .한마디{margin:.3rem 0 .8rem}
+}
+
+/* 결과 */
+#결과{text-align:center;padding-top:1rem}
+.점수{font-size:1.3rem;font-weight:800}
+.점수 .연필글{font-size:4.6rem;vertical-align:-.4rem;margin:0 .2rem}
+.도장자리{display:flex;justify-content:center;align-items:center;gap:1rem;margin:1.5rem 0;min-height:12rem}
+.도장{width:clamp(9rem,40vw,12rem);aspect-ratio:1;border:.4rem double var(--빨강);border-radius:50%;background:var(--종이);color:var(--빨강);display:grid;place-items:center;font-weight:900;font-size:clamp(1.6rem,7vw,2.2rem);line-height:1.2;transform:rotate(-14deg);opacity:0;box-shadow:var(--그림자)}
+.도장.작은{width:clamp(5.5rem,24vw,7rem);font-size:clamp(1.15rem,5vw,1.5rem);transform:rotate(10deg);border-style:solid;border-width:.25rem;background:var(--노랑)}
+.도장.실패{border-style:dashed}
+.도장.쾅{animation:쾅 .45s cubic-bezier(.2,1.6,.4,1) forwards}
+.도장.작은.쾅{animation-name:쾅2;animation-delay:.55s}
+@keyframes 쾅{0%{opacity:0;transform:rotate(-14deg) scale(2.4)}60%{opacity:1}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
+@keyframes 쾅2{0%{opacity:0;transform:rotate(10deg) scale(2.4)}60%{opacity:1}100%{opacity:1;transform:rotate(10deg) scale(1)}}
+.종이.쿵{animation:쿵 .22s .28s}
+@keyframes 쿵{50%{transform:translateY(3px)}}
+.한마디{font-size:1.15rem;color:var(--흐림);font-weight:700;margin:0 0 1.2rem}
+.단추줄{display:flex;gap:.9rem;justify-content:center;flex-wrap:wrap}
+.단추{all:unset;box-sizing:border-box;cursor:pointer;border:var(--테);border-radius:.9rem;background:var(--종이);box-shadow:var(--그림자);padding:.7rem 1.4rem;font-size:1.15rem;font-weight:800;min-height:3.1rem;display:inline-flex;align-items:center;transition:transform .08s,box-shadow .08s}
+.단추:hover{background:#fffbe0}
+.단추:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--먹)}
+.단추.먼저{background:var(--노랑)}
+.단추.먼저:hover{background:#ffd61a}
+
+.소리{position:absolute;right:max(clamp(.6rem,2vw,1.5rem),env(safe-area-inset-right));bottom:max(.6rem,env(safe-area-inset-bottom));font-size:.9rem;min-height:2.4rem}
+.첫아래{display:flex;justify-content:center;margin-top:1.6rem}
+.읽기전용{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* 시작 연출: 제호 칸이 하나씩 떨어지고 빨간 마커가 동그라미를 친다 */
+#여는막{position:fixed;inset:0;z-index:20;display:grid;place-items:center;align-content:center;gap:1.4rem;background:inherit;background-color:var(--바탕);background-image:linear-gradient(var(--모눈) 1px,transparent 1px),linear-gradient(90deg,var(--모눈) 1px,transparent 1px);background-size:1.6rem 1.6rem;cursor:pointer;transition:opacity .35s,visibility .35s}
+#여는막.닫힘{opacity:0;visibility:hidden}
+#여는막 .제호{transform:none;position:relative}
+#여는막 .제호 span{width:clamp(3rem,12vw,6rem);font-size:clamp(2.1rem,9vw,4.3rem);opacity:0;animation:떨어짐 .42s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:calc(var(--i) * .09s + .15s)}
+@keyframes 떨어짐{0%{opacity:0;transform:translateY(-120%) rotate(-12deg)}100%{opacity:1;transform:none}}
+#여는막 svg{position:absolute;left:-12%;top:-30%;width:40%;height:160%;overflow:visible;pointer-events:none}
+#여는막 svg path{fill:none;stroke:var(--빨강);stroke-width:5;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;animation:긋기 .5s 1s ease-out forwards}
+#여는막 .부제{opacity:0;animation:튀어나옴 .35s 1.35s cubic-bezier(.3,1.6,.5,1) forwards;margin:0}
+@keyframes 튀어나옴{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:none}}
+#여는막 small{color:var(--흐림);font-weight:700;opacity:0;animation:나타남 .4s 1.8s forwards}
+@keyframes 나타남{to{opacity:1}}
+
+/* 처음 안내: 스티커 카드 3장 */
+#안내{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:1rem;background:#16161659}
+#안내 .스티커{width:min(100%,28rem);padding:1.4rem 1.4rem 1.2rem;text-align:center}
+#안내 img{width:7rem;height:7rem}
+#안내 h2{margin:.4rem 0 .3rem;font-size:1.5rem;font-weight:900}
+#안내 p{margin:0 0 1rem;font-size:1.08rem;color:#3b3b37}
+.안내점{display:flex;justify-content:center;gap:.4rem;margin-bottom:1rem}
+.안내점 i{width:.6rem;height:.6rem;border-radius:50%;border:2px solid var(--먹)}
+.안내점 i.지금{background:var(--먹)}
+#안내 .단추줄{justify-content:space-between}
+/* 키보드 초점은 어떤 단추에서도 보이게(all:unset이 지우지 못하게 맨 끝에 둔다) */
+:is(button,a,[tabindex]):focus-visible{outline:3px solid var(--칸)!important;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="여는막" role="button" tabindex="0" aria-label="Sharpen, 하루 3분 두뇌 쪽지시험. 누르면 시작해요">
+  <div class="제호" aria-hidden="true"><span style="--i:0">S</span><span style="--i:1">h</span><span style="--i:2">a</span><span style="--i:3">r</span><span style="--i:4">p</span><span style="--i:5">e</span><span style="--i:6">n</span><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M60 8 C92 10 98 40 90 66 C80 94 30 98 12 76 C-4 56 4 18 40 8 C50 5 58 6 66 9"/></svg></div>
+  <p class="부제"><span>하루 3분 두뇌 쪽지시험</span></p>
+  <small>아무 데나 누르면 시작해요</small>
+</div>
+<div id="안내" hidden role="dialog" aria-modal="true" aria-labelledby="안내제목">
+  <div class="스티커">
+    <img id="안내그림" alt="" width="600" height="600">
+    <h2 id="안내제목"></h2>
+    <p id="안내글"></p>
+    <div class="안내점" id="안내점"></div>
+    <div class="단추줄"><button class="단추" id="안내건너뛰기">건너뛰기</button><button class="단추 먼저" id="안내다음"></button></div>
+  </div>
+</div>
+<main class="종이" id="종이">
+
+<section id="첫">
+  <h1 class="제호" aria-label="Sharpen"><span>S</span><span>h</span><span>a</span><span>r</span><span>p</span><span>e</span><span>n</span></h1>
+  <p class="부제"><span>하루 3분 두뇌 쪽지시험</span></p>
+  <div class="표지 스티커">
+    <p>문제는 풀 때마다 새로 나옵니다.<br>열 문제 중 여덟 문제를 맞히면<br>다음 레벨이 열려요.<br><span class="연필글">어디까지 올라갈 수 있을까?</span></p>
+    <img src="img/cover.webp" width="600" height="600" alt="" onerror="this.remove()">
+  </div>
+  <ol class="문항" id="문항"></ol>
+  <div class="첫아래"><button class="링크" id="안내열기">놀이 방법 보기</button></div>
+</section>
+
+<section id="레벨" hidden>
+  <div class="위줄"><button class="링크" data-가기="첫">← 시험지로</button></div>
+  <div class="레벨판">
+    <div class="머리">
+      <img id="코너그림" alt="" width="600" height="600">
+      <p class="문항번호" id="문항번호"></p>
+      <h2 class="게임이름" id="레벨제목"></h2>
+      <p class="설명" id="레벨설명"></p>
+      <p class="기록줄 연필글" id="기록줄"></p>
+      <button class="단추 먼저" id="도전단추"></button>
+    </div>
+    <div class="도장카드 스티커">
+      <div class="카드머리"><b>칭찬 도장판</b><span class="범례"><span><i>○</i> 통과</span><span><i>◎</i> 백 점</span></span></div>
+      <div class="도장판" id="도장판"></div>
+    </div>
+  </div>
+</section>
+
+<section id="풀이" hidden>
+  <div class="위줄"><button class="링크" id="그만">그만하기</button><b id="풀이제목"></b></div>
+  <div class="무대" id="무대"></div>
+  <div class="시간" id="시간" aria-hidden="true"><i id="심"></i><b id="연필"></b></div>
+  <div class="콤보 연필글" id="콤보" aria-live="polite"></div>
+  <div class="채점줄" id="채점줄"></div>
+</section>
+
+<section id="결과" hidden>
+  <div class="점수" aria-live="polite">열 문제 중 <span class="연필글" id="맞힌"></span> 문제</div>
+  <div class="도장자리"><div class="도장" id="도장"></div><div class="도장 작은" id="백점" hidden>백 점</div></div>
+  <p class="한마디" id="한마디"></p>
+  <div class="단추줄" id="결과단추"></div>
+</section>
+
+<button class="링크 소리" id="소리단추"></button>
+<div class="읽기전용" aria-live="assertive" id="알림"></div>
+</main>
+
+<script>
+'use strict';
+// ───────── 저장 (저장이 막힌 곳에서는 메모리에만 둔다)
+const 저장소 = (() => { const m = {}; return {
+  getItem(k) { try { return localStorage.getItem(k) ?? m[k] ?? null; } catch { return m[k] ?? null; } },
+  setItem(k, v) { m[k] = String(v); try { localStorage.setItem(k, v); } catch {} },
+}; })();
+const 기록 = {
+  최고: id => +(저장소.getItem('sharpen_best_' + id) || 0),
+  만점: id => (저장소.getItem('sharpen_full_' + id) || '').split(',').filter(Boolean).map(Number),
+  저장(id, level, 맞힌) {
+    if (level > 기록.최고(id)) 저장소.setItem('sharpen_best_' + id, level);
+    if (맞힌 === 10) { const s = new Set(기록.만점(id)); s.add(level); 저장소.setItem('sharpen_full_' + id, [...s].join(',')); }
+  },
+};
+
+// ───────── 소리: 파일 없이 만드는 교실 소리
+const 소리 = (() => {
+  const 단계 = [{ 이름: '켬', 크기: .45 }, { 이름: '작게', 크기: .15 }, { 이름: '끔', 크기: 0 }];
+  let 지금 = +(저장소.getItem('sharpen_vol') ?? 0) || 0, ac, 주, 잡음;
+  function 준비() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      ac = new AC(); 주 = ac.createGain(); 주.connect(ac.destination);
+      잡음 = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate);
+      const d = 잡음.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    주.gain.value = 단계[지금].크기;
+    if (ac.state === 'suspended') ac.resume();
+    return 단계[지금].크기 > 0;
+  }
+  // 휴대폰은 첫 손길이 있어야 소리를 켤 수 있다
+  addEventListener('pointerdown', () => { try { 준비(); } catch {} }, { once: true });
+  function 음(freq, dur, { type = 'sine', vol = .5, at = 0, 끝 = null } = {}) {
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (끝) o.frequency.exponentialRampToValueAtTime(끝, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    o.connect(g).connect(주); o.start(t); o.stop(t + dur + .02);
+  }
+  function 쉬(dur, { 중심 = 3000, q = 1, vol = .3, at = 0, 끝중심 = null } = {}) {
+    const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = 잡음; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(중심, t); if (끝중심) f.frequency.exponentialRampToValueAtTime(끝중심, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    s.connect(f).connect(g).connect(주); s.start(t); s.stop(t + dur + .02);
+  }
+  const 음계 = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5]; // 도레미솔라도레미
+  const 할일 = {
+    정답(n) { const f = 음계[Math.min(n - 1, 음계.length - 1)]; 쉬(.12, { 중심: 4500, q: 2, vol: .18 }); 음(f, .5, { vol: .35, at: .03 }); 음(f * 3, .25, { vol: .05, at: .03 }); },
+    오답() { 음(196, .16, { type: 'triangle', vol: .35 }); },
+    콕(n = 0) { 쉬(.05, { 중심: 2500, q: 3, vol: .35 }); 음(880 + n * 40, .1, { vol: .18 }); },
+    째깍() { 쉬(.05, { 중심: 4000, q: 4, vol: .5 }); 음(1760, .07, { vol: .2 }); },
+    넘김() { 쉬(.25, { 중심: 1200, q: .7, vol: .35, 끝중심: 3500 }); },
+    가림() { 쉬(.18, { 중심: 1800, q: .9, vol: .35, 끝중심: 900 }); 음(523.25, .15, { vol: .1 }); },
+    도장() { 음(110, .35, { vol: .7, 끝: 55 }); 쉬(.08, { 중심: 300, q: .8, vol: .5 }); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => 음(f, .35, { vol: .22, at: .3 + i * .09 })); },
+    백점() { [1046.5, 1318.5, 1568].forEach((f, i) => 음(f, .4, { vol: .16, at: i * .07 })); },
+    실패() { 음(392, .3, { type: 'triangle', vol: .25 }); 음(329.6, .5, { type: 'triangle', vol: .25, at: .22 }); },
+  };
+  const 내보내기 = {};
+  for (const k in 할일) 내보내기[k] = (...a) => { try { if (준비()) 할일[k](...a); } catch {} };
+  내보내기.바꾸기 = () => { 지금 = (지금 + 1) % 단계.length; 저장소.setItem('sharpen_vol', 지금); if (ac) 주.gain.value = 단계[지금].크기; return 단계[지금].이름; };
+  내보내기.이름 = () => 단계[지금].이름;
+  return 내보내기;
+})();
+
+// ───────── 도움 함수
+const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const 섞기 = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const 원 = ['①', '②', '③', '④'];
+// g×g 칸 가운데 n칸을 골라, 칸 안에서 조금씩 흔든 자리(%)를 준다 → 서로 겹치지 않는다
+function 흩기(n, g) {
+  return 섞기([...Array(g * g).keys()]).slice(0, n).map(c => ({ x: ((c % g) + .5 + (Math.random() - .5) * .2) / g * 100, y: (Math.floor(c / g) + .5 + (Math.random() - .5) * .2) / g * 100 }));
+}
+// 정답 근처의 그럴듯한 보기 3개를 더해 4개로 섞는다
+function 근처보기(답, 폭, 더 = []) {
+  const s = new Set([답]);
+  for (const v of 더) if (s.size < 4 && v >= 0 && Number.isInteger(v)) s.add(v);
+  let 시도 = 0;
+  while (s.size < 4) { const v = 답 + r(-폭, 폭); if (v >= 0) s.add(v); if (++시도 > 200) 폭++; }
+  return 섞기([...s]);
+}
+function 칸줄(글자들, 답칸 = 0, 꾸밈 = '') {
+  const n = 글자들.length + 답칸;
+  return `<div class="칸줄" style="--n:${n};${꾸밈}">${글자들.map(c => `<div>${c}</div>`).join('')}${'<div class="답칸"></div>'.repeat(답칸)}</div>`;
+}
+// 네 가지 보기 단추. 고르면 표시하고 판.답을 부른다. 시간이 다 되면 보여주기()를 부른다.
+function 보기단추(영역, 항목들, 정답, 판, { 표시 = v => v, 끝 = () => {}, 작게 = false, 잠금 = false } = {}) {
+  영역.innerHTML = `<div class="보기${작게 ? ' 작게' : ''}${잠금 ? ' 잠금' : ''}">${항목들.map((v, k) => `<button data-k="${k}" aria-label="${k + 1}번, ${v}" ${잠금 ? 'disabled' : ''}><span aria-hidden="true">${원[k]}</span>${표시(v)}</button>`).join('')}</div>`;
+  const 묶음 = 영역.firstElementChild, 단추들 = [...묶음.children];
+  function 마무리(고른k) {
+    const ok = 고른k >= 0 && 항목들[고른k] === 정답;
+    단추들.forEach((b, k) => {
+      b.disabled = true;
+      if (항목들[k] === 정답 && !ok) b.classList.add('정답보기');
+      if (k === 고른k) { b.classList.add(ok ? '맞힌답' : '틀린답'); if (!ok) b.classList.add('흔들'); }
+    });
+    끝(ok);
+    return ok;
+  }
+  묶음.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || 판.잠김()) return; 판.답(마무리(+b.dataset.k)); });
+  return {
+    보여주기: () => 마무리(-1),
+    풀기() { 묶음.classList.remove('잠금'); 단추들.forEach(b => b.disabled = false); },
+  };
+}
+
+// ───────── 미니게임 8개
+// 게임마다 자료(L)는 화면 없는 문제 자료(자동 검사용), 문제(L)는 그리기를 붙인 것.
+// q.외우기가 참이면, 외우는 동안 시간이 멈춰 있다가 판.시간시작()에서 흐른다.
+
+const 빠른셈 = {
+  id: '빠른셈', 이름: '빠른 셈', 그림: 1, 설명: '계산을 보고 맞는 답을 고르세요.',
+  제한초: L => Math.max(3.5, 10 - L * .22),
+  // 레벨 1~6 덧셈, 7~12 뺄셈, 13~18 두 자리 덧뺄셈, 19~24 곱셈구구, 25~30 섞기
+  자료(L) {
+    const 단 = Math.ceil(L / 6), 안 = (L - 1) % 6;
+    let a, b, op;
+    if (단 === 1) { op = '+'; a = r(1, 4 + 2 * 안); b = r(1, 4 + 2 * 안); }
+    else if (단 === 2) { op = '−'; a = r(5, 10 + 3 * 안); b = r(1, a); }
+    else if (단 === 3) { op = Math.random() < .5 ? '+' : '−'; a = r(10, 30 + 10 * 안); b = r(5, 20 + 8 * 안); if (op === '−' && b > a) [a, b] = [b, a]; }
+    else if (단 === 4) { op = '×'; a = r(2, Math.min(9, 4 + 안)); b = r(2, 9); }
+    else { op = ['+', '−', '×'][r(0, 2)]; if (op === '×') { a = r(3, 9 + 안); b = r(3, 9); } else { a = r(20, 60 + 15 * 안); b = r(10, 50 + 10 * 안); if (op === '−' && b > a) [a, b] = [b, a]; } }
+    const 답 = op === '+' ? a + b : op === '−' ? a - b : a * b;
+    return { 글: `${a}${op}${b}`, 읽기: `${a} ${{ '+': '더하기', '−': '빼기', '×': '곱하기' }[op]} ${b}`, 답, 보기: 근처보기(답, Math.max(3, Math.round(답 * .15))) };
+  },
+  문제(L) {
+    const p = this.자료(L), q = {
+      그리기(무대, 판) {
+        무대.innerHTML = `<div class="문제부" role="img" aria-label="${p.읽기}는?">${칸줄([...p.글, '='], 1)}</div><div class="답부"></div>`;
+        const 답칸 = 무대.querySelector('.답칸');
+        q.보여주기 = 보기단추(무대.querySelector('.답부'), p.보기, p.답, 판, { 끝: ok => { 답칸.textContent = p.답; 답칸.classList.toggle('긴답', String(p.답).length > 2); 답칸.classList.toggle('틀림', !ok); } }).보여주기;
+      },
+    };
+    return q;
+  },
+};
+
+const 숫자기억 = {
+  id: '숫자기억', 이름: '숫자 기억', 그림: 2, 설명: '잠깐 보여 주는 숫자를 외웠다가 그대로 입력하세요. 21레벨부터는 거꾸로 입력해요.',
+  제한초: L => 4 + 숫자기억.자릿수(L) * 1.2,
+  자릿수: L => L <= 20 ? 3 + Math.floor((L - 1) / 3) : 3 + Math.floor((L - 21) / 2),
+  자료(L) {
+    const n = this.자릿수(L), 거꾸로 = L > 20;
+    let 수 = '';
+    do { 수 = ''; while (수.length < n) { const d = String(r(0, 9)); if (d !== 수.at(-1)) 수 += d; } } while (거꾸로 && 수 === [...수].reverse().join('')); // 거꾸로 해도 같은 수는 뺀다
+    return { 수, 거꾸로, 답: 거꾸로 ? [...수].reverse().join('') : 수, 보는ms: n * Math.max(450, 900 - L * 15) };
+  },
+  문제(L) {
+    const p = this.자료(L), n = p.수.length;
+    let 입력 = '', 무대, 판, 칸들, 단추들, 받기 = false;
+    const 칸그리기 = () => 칸들.forEach((c, k) => { c.textContent = 입력[k] ?? ''; c.classList.toggle('지금', 받기 && k === 입력.length); });
+    function 누르기(v) {
+      if (!받기 || 판.잠김()) return;
+      if (v === '지우기') 입력 = 입력.slice(0, -1);
+      else if (v === '다시') 입력 = '';
+      else if (입력.length < n) { 입력 += v; 소리.콕(입력.length); }
+      칸그리기();
+      if (입력.length === n) 판.답(맞춰보기());
+    }
+    function 맞춰보기() {
+      받기 = false; 단추들.forEach(b => b.disabled = true);
+      const ok = 입력 === p.답;
+      if (!ok) 칸들.forEach((c, k) => { c.textContent = p.답[k]; c.classList.toggle('틀림', 입력[k] !== p.답[k]); c.classList.remove('지금'); });
+      else 칸그리기();
+      무대.querySelector('.안내말').innerHTML = ok ? '맞았어요' : `정답은 <b>${p.답}</b>`;
+      return ok;
+    }
+    const q = {
+      외우기: true,
+      그리기(m, pan) {
+        무대 = m; 판 = pan;
+        무대.innerHTML = `<div class="문제부"><p class="안내말">숫자를 외우세요</p>${칸줄([...p.수])}</div><div class="답부"><div class="숫자판">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-v="${d}" disabled>${d}</button>`).join('')}<button data-v="지우기" class="작은글" disabled>지우기</button><button data-v="0" disabled>0</button><button data-v="다시" class="작은글" disabled>다시</button></div></div>`;
+        칸들 = [...무대.querySelectorAll('.칸줄 div')]; 단추들 = [...무대.querySelectorAll('.숫자판 button')];
+        무대.querySelector('.숫자판').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) 누르기(b.dataset.v); });
+        무대.querySelector('.문제부').setAttribute('aria-label', `외울 숫자: ${[...p.수].join(' ')}`);
+        판.나중(() => {
+          받기 = true; 소리.가림(); 칸그리기(); 단추들.forEach(b => b.disabled = false);
+          무대.querySelector('.안내말').innerHTML = p.거꾸로 ? '<b>거꾸로</b> 입력하세요' : '보았던 순서대로 입력하세요';
+          무대.querySelector('.문제부').removeAttribute('aria-label');
+          판.시간시작();
+        }, p.보는ms);
+      },
+      키(e) { if (/^[0-9]$/.test(e.key)) { 누르기(e.key); return true; } if (e.key === 'Backspace') { 누르기('지우기'); return true; } },
+      보여주기: () => { 입력 = 입력.padEnd(n, ' '); 맞춰보기(); },
+    };
+    return q;
+  },
+};
+
+const 색들 = [{ 이름: '빨강', 값: '#e22b2b' }, { 이름: '파랑', 값: '#1f5fbf' }, { 이름: '초록', 값: '#2f8f5b' }, { 이름: '노랑', 값: '#b8860b' }, { 이름: '보라', 값: '#7a3fb0' }, { 이름: '갈색', 값: '#8a5a2b' }];
+const 색값 = 이름 => 색들.find(c => c.이름 === 이름).값;
+const 색글자 = {
+  id: '색글자', 이름: '색 글자', 그림: 3, 설명: '글자가 무슨 색으로 쓰였는지 고르세요. 16레벨부터는 글자의 뜻을 묻기도 해요.',
+  제한초: L => Math.max(2.4, 6 - L * .12),
+  자료(L) {
+    const 쓸색 = 섞기(색들).slice(0, Math.min(6, 3 + Math.floor((L - 1) / 5))).map(c => c.이름);
+    const 글 = 쓸색[0], 잉크 = 쓸색[1], 묻기 = L >= 16 && Math.random() < .5 ? '뜻' : '색';
+    const 답 = 묻기 === '색' ? 잉크 : 글;
+    const 보기 = 섞기([글, 잉크, ...섞기(쓸색.slice(2)).slice(0, Math.min(4, 쓸색.length) - 2)]);
+    return { 글, 잉크, 묻기, 답, 보기 };
+  },
+  문제(L) {
+    const p = this.자료(L), q = {
+      그리기(무대, 판) {
+        무대.innerHTML = `<div class="문제부"><p class="안내말">${p.묻기 === '색' ? '글자의 <b>색깔</b>은?' : '글자가 <b>뜻하는</b> 색은?'}</p>${칸줄([...p.글], 0, `color:${색값(p.잉크)}`)}</div><div class="답부"></div>`;
+        const 글자줄 = 무대.querySelector('.칸줄'); 글자줄.setAttribute('role', 'img'); 글자줄.setAttribute('aria-label', `「${p.글}」 글자, 잉크 색은 ${p.잉크}`);
+        q.보여주기 = 보기단추(무대.querySelector('.답부'), p.보기, p.답, 판, { 작게: true, 표시: v => `<i class="색점" style="background:${색값(v)}"></i>${v}` }).보여주기;
+      },
+    };
+    return q;
+  },
+};
+
+const 가나다 = [...'가나다라마바사아자차카'];
+const 순서대로 = {
+  id: '순서대로', 이름: '순서대로 누르기', 그림: 4, 설명: '흩어진 숫자를 1부터 차례로 누르세요. 16레벨부터는 1 → 가 → 2 → 나 순서로 번갈아 눌러요.',
+  제한초: L => 0, // 판마다 개수에 따라 정한다(q.제한초)
+  개수: L => 4 + Math.floor(((L > 15 ? L - 15 : L) - 1) / 2),
+  자료(L) {
+    const n = this.개수(L), 섞음 = L > 15;
+    const 차례 = Array.from({ length: n }, (_, k) => 섞음 ? (k % 2 ? 가나다[(k - 1) / 2] : String(k / 2 + 1)) : String(k + 1));
+    const g = n <= 6 ? 3 : n <= 10 ? 4 : 5;
+    return { 차례, 섞음, g, 자리: 흩기(n, g), 제한초: n * Math.max(.8, 1.3 - L * .017) + 1.5 };
+  },
+  문제(L) {
+    const p = this.자료(L), d = ({ 3: .2, 4: .17, 5: .15 })[p.g];
+    let k = 0, 판, 단추들, 선;
+    const 다음알림 = () => 단추들.find(b => b.dataset.v === p.차례[k])?.classList.add('알림');
+    const q = {
+      제한초: p.제한초,
+      그리기(무대, pan) {
+        판 = pan;
+        const 단추글 = 섞기(p.차례.map((v, i) => [v, p.자리[i]]));
+        무대.innerHTML = `<div class="문제부"><p class="안내말">${p.섞음 ? '1 → 가 → 2 → 나 … 차례로' : '1부터 차례로 누르세요'}</p><div class="판자 테 순서" style="--d:${d}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg>${단추글.map(([v, s]) => `<button data-v="${v}" style="left:${s.x}%;top:${s.y}%">${v}</button>`).join('')}</div></div>`;
+        단추들 = [...무대.querySelectorAll('.순서 button')]; 선 = 무대.querySelector('polyline');
+        무대.querySelector('.순서').addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b || 판.잠김() || b.classList.contains('눌림')) return;
+          if (b.dataset.v === p.차례[k]) {
+            b.classList.add('눌림'); 소리.콕(k); k++;
+            선.setAttribute('points', `${선.getAttribute('points')} ${parseFloat(b.style.left)},${parseFloat(b.style.top)}`.trim());
+            if (k === p.차례.length) 판.답(true);
+          } else { b.classList.add('흔들'); 다음알림(); 판.답(false); }
+        });
+      },
+      보여주기: 다음알림,
+    };
+    return q;
+  },
+};
+
+const 개수세기 = {
+  id: '개수세기', 이름: '개수 세기', 그림: 5, 설명: '잠깐 보이는 점이 몇 개였는지 고르세요.',
+  제한초: L => Math.max(3, 5 - L * .07),
+  자료(L) {
+    const lo = 3 + Math.floor(L / 4), n = r(lo, lo + 3), 간격 = L > 20 ? 2 : 1; // 높은 레벨은 보기 간격을 넓혀 어림으로도 풀 수 있게
+    const 더 = 섞기([n - 간격, n + 간격, n - 2 * 간격, n + 2 * 간격]).filter(v => v >= 1).slice(0, 3);
+    const g = Math.ceil(Math.sqrt(n * 1.8));
+    return { n, g, 자리: 흩기(n, g), 보는ms: Math.max(650, 2000 - L * 45), 보기: 근처보기(n, 3, 더).sort((a, b) => a - b) };
+  },
+  문제(L) {
+    const p = this.자료(L), d = Math.min(.09, .55 / p.g);
+    let 판자, 단추;
+    const q = {
+      외우기: true,
+      그리기(무대, 판) {
+        무대.innerHTML = `<div class="문제부"><p class="안내말">점이 몇 개일까요?</p><div class="판자 테" style="--d:${d}">${p.자리.map(s => `<i class="점" style="left:${s.x}%;top:${s.y}%"></i>`).join('')}</div></div><div class="답부"></div>`;
+        판자 = 무대.querySelector('.판자');
+        단추 = 보기단추(무대.querySelector('.답부'), p.보기, p.n, 판, { 잠금: true, 끝: () => { 판자.hidden = false; 판자.classList.add('다시보기'); } });
+        q.보여주기 = 단추.보여주기;
+        판.나중(() => { 판자.hidden = true; 소리.가림(); 단추.풀기(); 판.시간시작(); }, p.보는ms);
+      },
+    };
+    return q;
+  },
+};
+
+const 불빛기억 = {
+  id: '불빛기억', 이름: '불빛 기억', 그림: 6, 설명: '불이 켜졌던 칸을 기억했다가 모두 누르세요. 누르는 순서는 상관없어요.',
+  제한초: L => 0,
+  판크기: L => L <= 8 ? 3 : L <= 18 ? 4 : 5,
+  개수(L) { const g = this.판크기(L); return g === 3 ? 2 + Math.floor((L - 1) / 3) : g === 4 ? 4 + Math.floor((L - 9) / 2) : 6 + Math.floor((L - 19) / 2); },
+  자료(L) {
+    const g = this.판크기(L), k = this.개수(L);
+    return { g, k, 켜짐: new Set(섞기([...Array(g * g).keys()]).slice(0, k)), 보는ms: Math.max(900, 700 + k * 320 - L * 8), 제한초: k * 1.1 + 2.5 };
+  },
+  문제(L) {
+    const p = this.자료(L);
+    let 판, 칸들, 찾은 = 0, 안내;
+    const 남은글 = () => `켜졌던 칸을 누르세요 (남은 <b>${p.k - 찾은}</b>)`;
+    const 다보이기 = () => 칸들.forEach((c, i) => { c.disabled = true; if (p.켜짐.has(i) && !c.classList.contains('찾음')) c.classList.add('놓침'); });
+    const q = {
+      외우기: true, 제한초: p.제한초,
+      그리기(무대, pan) {
+        판 = pan;
+        무대.innerHTML = `<div class="문제부"><p class="안내말">불이 켜진 칸을 기억하세요</p><div class="판자 격자" style="--g:${p.g}">${Array.from({ length: p.g * p.g }, (_, i) => `<button data-i="${i}" class="${p.켜짐.has(i) ? '켜짐' : ''}" disabled aria-label="${Math.floor(i / p.g) + 1}줄 ${i % p.g + 1}칸"></button>`).join('')}</div></div>`;
+        칸들 = [...무대.querySelectorAll('.격자 button')]; 안내 = 무대.querySelector('.안내말');
+        무대.querySelector('.격자').addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b || b.disabled || 판.잠김()) return;
+          const i = +b.dataset.i; b.disabled = true;
+          if (p.켜짐.has(i)) { b.classList.add('찾음'); 찾은++; 소리.콕(찾은); 안내.innerHTML = 남은글(); if (찾은 === p.k) { 다보이기(); 판.답(true); } }
+          else { b.classList.add('헛', '흔들'); 다보이기(); 안내.textContent = '켜졌던 칸은 동그라미 친 곳이에요'; 판.답(false); }
+        });
+        판.나중(() => { 칸들.forEach(c => { c.classList.remove('켜짐'); c.disabled = false; }); 소리.가림(); 안내.innerHTML = 남은글(); 판.시간시작(); }, p.보는ms);
+      },
+      보여주기: () => { 다보이기(); 안내.textContent = '켜졌던 칸은 동그라미 친 곳이에요'; },
+    };
+    return q;
+  },
+};
+
+const 모양들 = ['★', '●', '▲', '■', '◆', '♥', '♣', '♠', '♪', '✚', '☾', '✿'].map(s => s + '︎');
+const 짝맞추기 = {
+  id: '짝맞추기', 이름: '짝 맞추기', 그림: 7, 설명: '그림 카드의 자리를 외우세요. 카드가 덮인 뒤 빨간 테두리 카드와 같은 그림을 찾아 누르세요.',
+  제한초: L => Math.max(3.5, 6 - L * .08),
+  자료(L) {
+    const t = Math.min(5, Math.floor((L - 1) / 5)), 짝 = [3, 4, 5, 6, 8, 10][t], [c, rows] = [[3, 2], [4, 2], [5, 2], [4, 3], [4, 4], [5, 4]][t];
+    const 카드 = 섞기(섞기(모양들).slice(0, 짝).flatMap(s => [s, s]));
+    const 물음 = r(0, 카드.length - 1), 답 = 카드.findIndex((s, i) => s === 카드[물음] && i !== 물음);
+    return { c, rows, 카드, 물음, 답, 보는ms: 짝 * Math.max(550, 1000 - L * 15) };
+  },
+  문제(L) {
+    const p = this.자료(L);
+    let 판, 카드들, 안내;
+    const 끝내기 = 고른 => {
+      카드들.forEach(b => b.disabled = true);
+      const 정답카드 = 카드들[p.답]; 정답카드.classList.remove('덮임'); 정답카드.classList.add('맞음', '뒤집기');
+      if (고른 >= 0 && 고른 !== p.답) { const b = 카드들[고른]; b.classList.remove('덮임'); b.classList.add('아님', '뒤집기', '흔들'); }
+      return 고른 === p.답;
+    };
+    const q = {
+      외우기: true,
+      그리기(무대, pan) {
+        판 = pan;
+        무대.innerHTML = `<div class="문제부"><p class="안내말">그림의 자리를 외우세요</p><div class="판자 카드판" style="--c:${p.c};--r:${p.rows};--비:${p.c / p.rows * .85}">${p.카드.map((s, i) => `<button data-i="${i}" disabled>${s}</button>`).join('')}</div></div>`;
+        카드들 = [...무대.querySelectorAll('.카드판 button')]; 안내 = 무대.querySelector('.안내말');
+        무대.querySelector('.카드판').addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b || b.disabled || 판.잠김()) return;
+          판.답(끝내기(+b.dataset.i));
+        });
+        판.나중(() => {
+          카드들.forEach(b => { b.classList.add('덮임', '뒤집기'); b.setAttribute('aria-label', '덮인 카드'); });
+          소리.가림();
+          판.나중(() => {
+            카드들.forEach(b => b.classList.remove('뒤집기'));
+            const 물음 = 카드들[p.물음]; 물음.classList.remove('덮임'); 물음.classList.add('물음', '뒤집기'); 물음.setAttribute('aria-label', `물음 카드 ${p.카드[p.물음]}`);
+            카드들.forEach((b, i) => { if (i !== p.물음) b.disabled = false; });
+            안내.innerHTML = '빨간 테두리 카드의 <b>짝</b>은 어디?';
+            판.시간시작();
+          }, 300);
+        }, p.보는ms);
+      },
+      보여주기: () => 끝내기(-1),
+    };
+    return q;
+  },
+};
+
+const 다음수 = {
+  id: '다음수', 이름: '다음 수 찾기', 그림: 8, 설명: '수가 늘어놓인 규칙을 찾아 빈칸에 들어갈 수를 고르세요.',
+  제한초: L => Math.max(6, 15 - L * .3),
+  자료(L) { for (let k = 0; ; k++) { const p = this.한번(L); if (k > 60 || !this.모호(p.수, p.빈)) return p; } },
+  // 빈칸이 끝일 때, 보이는 항에 맞는 다른 흔한 규칙이 다른 답을 내면 참
+  모호(수, 빈) {
+    if (빈 !== 수.length - 1) return false;
+    const v = 수.slice(0, -1), n = v.length, 답 = 수[빈], 후보 = [];
+    const d = v.slice(1).map((x, i) => x - v[i]), dd = d.slice(1).map((x, i) => x - d[i]);
+    if (d.every(x => x === d[0])) 후보.push(v[n - 1] + d[0]);
+    if (dd.every(x => x === dd[0])) 후보.push(v[n - 1] + d.at(-1) + dd[0]);
+    if (v[0] && v.every((x, i) => !i || x === v[i - 1] * v[1] / v[0])) 후보.push(v[n - 1] * v[1] / v[0]);
+    if (v.every((x, i) => i < 2 || x === v[i - 1] + v[i - 2])) 후보.push(v[n - 1] + v[n - 2]);
+    if (d.every((x, i) => i < 2 || x === d[i - 2])) 후보.push(v[n - 1] + d[d.length - 2]);
+    const c = v[1] - 2 * v[0]; if (v.every((x, i) => !i || x === 2 * v[i - 1] + c)) 후보.push(2 * v[n - 1] + c);
+    return 후보.some(x => x !== 답);
+  },
+  한번(L) {
+    const t = Math.ceil(L / 5);
+    let 수, 틀린규칙 = [];
+    const 늘이기 = (a, f, n = 5) => { const s = [a]; while (s.length < n) s.push(f(s.at(-1), s.length, s)); return s; };
+    if (t === 1) { const d = r(1, 4); 수 = 늘이기(r(1, 9), x => x + d); 틀린규칙 = [d + 1]; }
+    else if (t === 2) { const d = r(2, 9); if (Math.random() < .5) 수 = 늘이기(r(1, 15), x => x + d); else 수 = 늘이기(d * 4 + r(0, 12), x => x - d); }
+    else if (t === 3) { const k = r(0, 2); 수 = k === 0 ? 늘이기(r(1, 6), x => x * 2) : k === 1 ? 늘이기(r(1, 3), x => x * 3) : (d => 늘이기(r(5, 30), x => x + d))(r(11, 25)); }
+    else if (t === 4) { if (Math.random() < .5) { const a = r(1, 6); let b = r(1, 6); if (b === a) b = a + 1; 수 = 늘이기(r(1, 10), (x, i) => x + (i % 2 ? a : b)); } else { const s = r(1, 3); 수 = 늘이기(r(1, 10), (x, i) => x + s + i - 1); } }
+    else if (t === 5) { if (Math.random() < .5) { const n = r(1, 5); 수 = Array.from({ length: 5 }, (_, i) => (n + i) ** 2); } else 수 = 늘이기(r(1, 4), (x, i, s) => i === 1 ? x + r(1, 4) : s[i - 1] + s[i - 2]); }
+    else { const k = r(0, 2); if (k === 0) { const a = r(1, 9), b = r(20, 40), da = r(2, 5), db = r(2, 6); 수 = Array.from({ length: 6 }, (_, i) => i % 2 ? b + db * (i - 1) / 2 : a + da * i / 2); } else if (k === 1) 수 = 늘이기(r(2, 5), x => x * 2 - 1); else 수 = 늘이기(r(1, 9), (x, i) => x + 2 ** (i - 1)); }
+    const 빈 = t <= 5 || Math.random() < .5 ? 수.length - 1 : r(2, 수.length - 2); // 가운데 빈칸은 규칙이 둘로 읽힐 수 있어 마지막 단계에서만
+    const 답 = 수[빈];
+    const 앞차 = 빈 > 0 ? 답 - 수[빈 - 1] : 1;
+    return { 수, 빈, 답, 보기: 근처보기(답, Math.max(3, Math.round(답 * .12)), [답 + 1, 답 - 1, 답 + 앞차, ...틀린규칙.map(d => 수[빈 - 1] + d)].filter(v => v !== 답)) };
+  },
+  문제(L) {
+    const p = this.자료(L), q = {
+      그리기(무대, 판) {
+        무대.innerHTML = `<div class="문제부" role="img" aria-label="빈칸에 들어갈 수는? ${p.수.map((v, i) => i === p.빈 ? '빈칸' : v).join(', ')}"><p class="안내말">빈칸에 들어갈 수는?</p><div class="수열" style="--n:${p.수.length}">${p.수.map((v, i) => `${i ? '<i>,</i>' : ''}<span class="${i === p.빈 ? '빈칸' : ''}">${i === p.빈 ? '?' : v}</span>`).join('')}</div></div><div class="답부"></div>`;
+        const 빈칸 = 무대.querySelector('.빈칸');
+        q.보여주기 = 보기단추(무대.querySelector('.답부'), p.보기, p.답, 판, { 끝: ok => { 빈칸.textContent = p.답; 빈칸.classList.toggle('틀림', !ok); 빈칸.classList.toggle('맞음', ok); } }).보여주기;
+      },
+    };
+    return q;
+  },
+};
+
+const 게임들 = [빠른셈, 숫자기억, 색글자, 순서대로, 개수세기, 불빛기억, 짝맞추기, 다음수];
+
+// ───────── 화면
+const $ = id => document.getElementById(id);
+const 최고레벨 = 30, 문제수 = 10, 통과수 = 8;
+let 게임 = 빠른셈, 판지금 = null;
+
+function 보이기(id) {
+  for (const s of ['첫', '레벨', '풀이', '결과']) $(s).hidden = s !== id;
+  $('종이').dataset.화면 = id;
+  $('소리단추').hidden = id === '풀이';
+  scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-가기]'); if (t) { 소리.넘김(); 그리기(t.dataset.가기); } });
+
+function 그리기(id) {
+  if (판지금) { 판지금.그만(); 판지금 = null; }
+  보이기(id);
+  if (id === '첫') {
+    $('문항').innerHTML = 게임들.map((g, i) => {
+      const 최고 = 기록.최고(g.id);
+      return `<li><button class="줄" data-게임="${i}"><img src="img/game${g.그림}.webp" alt="" width="600" height="600"><span class="이름">${g.이름}</span><span class="연필글${최고 ? '' : ' 처음'}">${최고 ? `${최고}레벨까지` : '도전!'}</span><span class="꺾쇠" aria-hidden="true">›</span></button></li>`;
+    }).join('');
+  }
+  if (id === '레벨') {
+    const 최고 = 기록.최고(게임.id), 만점 = new Set(기록.만점(게임.id));
+    $('레벨제목').textContent = 게임.이름;
+    $('문항번호').textContent = `${게임들.indexOf(게임) + 1}번 문항`;
+    const 다음레벨 = Math.min(최고 + 1, 최고레벨);
+    $('기록줄').textContent = 최고 ? `${최고}레벨까지 통과${만점.size ? ` · 백 점 ${만점.size}번` : ''}` : '첫 도전!';
+    $('기록줄').classList.toggle('처음', !최고);
+    $('도전단추').textContent = 최고 >= 최고레벨 ? '30레벨 다시 풀기' : `${다음레벨}레벨 도전하기`;
+    $('도전단추').dataset.l = 다음레벨;
+    $('레벨설명').textContent = `${게임.설명} 열 문제 중 여덟 개를 맞히면 다음 레벨이 열려요.`;
+    const 그림 = $('코너그림'); 그림.hidden = false; 그림.onerror = () => { 그림.hidden = true; }; 그림.src = `img/game${게임.그림}.webp`;
+    $('도장판').innerHTML = Array.from({ length: 최고레벨 }, (_, k) => {
+      const L = k + 1, 열림 = L <= 최고 + 1;
+      const 상태 = L <= 최고 ? '통과' : L === 최고 + 1 ? '다음' : '';
+      return `<button data-l="${L}" ${열림 ? '' : 'disabled'} class="${상태} ${만점.has(L) ? '만점' : ''}" style="--기울기:${((L * 37) % 17) - 8}deg" aria-label="${L}레벨${상태 === '통과' ? ', 통과' : 상태 === '다음' ? ', 다음 도전' : 열림 ? '' : ', 잠김'}">${L}</button>`;
+    }).join('');
+    $('도전단추').focus({ preventScroll: true });
+  }
+}
+$('문항').addEventListener('click', e => { const b = e.target.closest('[data-게임]'); if (b) { 게임 = 게임들[+b.dataset.게임]; 소리.넘김(); 그리기('레벨'); } });
+$('도전단추').addEventListener('click', e => 시작(+e.currentTarget.dataset.l));
+$('도장판').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b && !b.disabled) 시작(+b.dataset.l); });
+
+function 시간그리기(남음) { $('심').style.width = 남음 * 100 + '%'; $('연필').style.left = 남음 * 100 + '%'; }
+
+function 시작(L) {
+  if (판지금) 판지금.그만();
+  $('무대').innerHTML = ''; 시간그리기(1); 보이기('풀이'); 소리.넘김();
+  $('풀이제목').textContent = `${게임.이름} · ${L}레벨`;
+  $('채점줄').innerHTML = Array.from({ length: 문제수 }, (_, i) => `<div>${i + 1}</div>`).join('');
+  $('콤보').textContent = '';
+  let i = 0, 맞힌 = 0, 연속 = 0, q = null, 잠김 = true, 끝남 = false, 시작시각 = 0, 한계 = 0, 돌기id = 0, 흐름 = false, 남은초 = 99;
+  const 타이머 = new Set();
+  const 판 = {
+    나중(fn, ms) { const t = setTimeout(() => { 타이머.delete(t); if (!끝남) fn(); }, ms); 타이머.add(t); },
+    시간시작() {
+      if (흐름 || 잠김 || 끝남) return;
+      흐름 = true; 한계 = (q.제한초 || 게임.제한초(L)) * 1000; 시작시각 = performance.now(); 남은초 = 99;
+      $('시간').classList.remove('쉼'); 돌기();
+    },
+    답: 답하기,
+    잠김: () => 잠김 || 끝남,
+  };
+  function 돌기() {
+    if (!흐름 || 끝남) return;
+    const 남음 = Math.max(0, 1 - (performance.now() - 시작시각) / 한계);
+    시간그리기(남음);
+    const 초 = Math.ceil(남음 * 한계 / 1000);
+    if (초 <= 3 && 초 < 남은초 && 초 > 0) { 소리.째깍(); $('시간').classList.add('급함'); }
+    남은초 = 초;
+    if (남음 <= 0) { q.보여주기?.(); 답하기(false); }
+    else 돌기id = requestAnimationFrame(돌기);
+  }
+  function 다음() {
+    if (i >= 문제수) return 끝();
+    q = 게임.문제(L); 잠김 = false; 흐름 = false;
+    $('시간').classList.remove('급함'); $('시간').classList.toggle('쉼', !!q.외우기); 시간그리기(1);
+    q.그리기($('무대'), 판);
+    if (!q.외우기) 판.시간시작();
+  }
+  function 답하기(ok) {
+    if (잠김 || 끝남) return;
+    잠김 = true; 흐름 = false; cancelAnimationFrame(돌기id);
+    if (ok) { 맞힌++; 연속++; 소리.정답(연속); } else { 연속 = 0; 소리.오답(); }
+    const 칸 = $('채점줄').children[i];
+    const 동그라미 = 'M30 6 C48 6 55 20 54 32 C52 48 38 55 26 53 C12 50 5 38 8 24 C10 14 20 8 34 9';
+    const 겹 = 'M31 13 C44 13 48 23 47 32 C45 43 36 47 28 46 C18 44 14 36 15 27 C17 19 24 15 33 15';
+    칸.insertAdjacentHTML('beforeend', `<svg class="표" viewBox="0 0 60 60" aria-hidden="true"><path d="${ok ? 동그라미 : 'M12 50 L50 8'}"/>${ok && 연속 >= 3 ? `<path d="${겹}"/>` : ''}</svg>`);
+    칸.setAttribute('aria-label', `${i + 1}번 ${ok ? '맞음' : '틀림'}`);
+    $('콤보').textContent = 연속 >= 3 ? `${연속}개 연속!` : '';
+    $('알림').textContent = ok ? '맞았어요' : '틀렸어요';
+    i++; 판.나중(다음, ok ? 500 : 1300);
+  }
+  function 끝() {
+    끝남 = true; 판지금 = null;
+    const ok = 맞힌 >= 통과수;
+    const 새로열림 = ok && L > 기록.최고(게임.id);
+    if (ok) 기록.저장(게임.id, L, 맞힌);
+    보이기('결과');
+    $('맞힌').textContent = 맞힌;
+    const 도장 = $('도장'), 백점 = $('백점');
+    도장.className = '도장' + (ok ? '' : ' 실패'); 도장.innerHTML = ok ? '참<br>잘했어요' : '다시<br>해 봐요';
+    백점.className = '도장 작은'; 백점.hidden = 맞힌 !== 문제수;
+    $('한마디').textContent = ok ? (L < 최고레벨 ? (새로열림 ? `${L + 1}레벨이 열렸어요.` : '이 레벨을 다시 통과했어요.') : '마지막 레벨까지 통과했어요!') : `${통과수}문제를 맞히면 다음 레벨이 열려요.`;
+    requestAnimationFrame(() => {
+      도장.classList.add('쾅'); 백점.classList.add('쾅');
+      if (ok) { const p = $('종이'); p.classList.remove('쿵'); void p.offsetWidth; p.classList.add('쿵'); 소리.도장(); if (맞힌 === 문제수) setTimeout(소리.백점, 650); }
+      else 소리.실패();
+    });
+    $('결과단추').innerHTML = (ok && L < 최고레벨 ? `<button class="단추 먼저" id="다음판">${L + 1}레벨 풀기</button>` : '')
+      + `<button class="단추 ${ok && L < 최고레벨 ? '' : '먼저'}" id="다시판">다시 풀기</button><button class="단추" data-가기="레벨">레벨 고르기</button>`;
+    $('다시판').onclick = () => 시작(L);
+    if ($('다음판')) $('다음판').onclick = () => 시작(L + 1);
+    $(ok && L < 최고레벨 ? '다음판' : '다시판').focus({ preventScroll: true });
+  }
+  판지금 = {
+    그만() { 끝남 = true; 타이머.forEach(clearTimeout); 타이머.clear(); cancelAnimationFrame(돌기id); },
+    키(e) { if (잠김 || 끝남 || !q) return false; return q.키?.(e) ?? false; },
+  };
+  판.나중(다음, 250);
+}
+document.addEventListener('keydown', e => {
+  if ($('풀이').hidden || !판지금 || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (판지금.키(e)) { e.preventDefault(); return; }
+  if (/^[1-4]$/.test(e.key)) $('무대').querySelectorAll('.보기 button')[+e.key - 1]?.click();
+});
+$('그만').onclick = () => { 소리.넘김(); 그리기('레벨'); };
+const 소리글 = () => { $('소리단추').textContent = `소리: ${소리.이름()}`; };
+$('소리단추').onclick = () => { 소리.바꾸기(); 소리글(); 소리.정답(1); };
+소리글();
+그리기('첫');
+
+// ───────── 시작 연출과 처음 안내
+const 안내장 = [
+  { 그림: '표지', 제목: '하루 3분 쪽지시험', 글: '셈·기억·눈썰미 문제 8가지가 있어요. 문제는 풀 때마다 새로 나와요.' },
+  { 그림: '게임1', 제목: '열 문제 중 여덟 개', 글: '맞히면 빨간 동그라미! 여덟 개를 맞히면 다음 레벨이 열리고, 열 개를 다 맞히면 백 점 도장을 받아요.' },
+  { 그림: '게임8', 제목: '레벨 30까지', 글: '순위표는 없어요. 어제의 나보다 한 레벨 더 올라가 보세요. 연필이 다 닳기 전에 답해요.' },
+];
+let 안내쪽 = 0;
+function 안내보이기(쪽) {
+  안내쪽 = 쪽; const c = 안내장[쪽];
+  $('안내그림').src = `img/${c.그림 === "표지" ? "cover" : c.그림.replace("게임", "game")}.webp`; $('안내제목').textContent = c.제목; $('안내글').textContent = c.글;
+  $('안내점').innerHTML = 안내장.map((_, i) => `<i class="${i === 쪽 ? '지금' : ''}"></i>`).join('');
+  $('안내다음').textContent = 쪽 < 안내장.length - 1 ? '다음' : '시작하기';
+  $('안내').hidden = false; $('종이').inert = true; $('안내다음').focus();
+}
+function 안내닫기() { $('안내').hidden = true; 저장소.setItem('sharpen_seen', '1'); $('종이').inert = false; if (!$('첫').hidden) $('문항').querySelector('button')?.focus({ preventScroll: true }); }
+$('안내다음').onclick = () => { 소리.넘김(); 안내쪽 < 안내장.length - 1 ? 안내보이기(안내쪽 + 1) : 안내닫기(); };
+$('안내건너뛰기').onclick = 안내닫기;
+$('안내열기').onclick = () => 안내보이기(0);
+addEventListener('keydown', e => {
+  if ($('안내').hidden) return;
+  if (e.key === 'Escape') 안내닫기();
+  if (e.key === 'Tab') { const a = $('안내건너뛰기'), b = $('안내다음'); if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); } else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); } }
+});
+function 막걷기() {
+  const 막 = $('여는막'); if (막.classList.contains('닫힘')) return;
+  막.classList.add('닫힘'); 소리.넘김(); scrollTo(0, 0);
+  if (!저장소.getItem('sharpen_seen')) 안내보이기(0); else { $('종이').inert = false; $('문항').querySelector('button')?.focus({ preventScroll: true }); }
+}
+$('여는막').onclick = 막걷기;
+$('여는막').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); 막걷기(); } };
+$('종이').inert = true; $('여는막').focus();
+setTimeout(막걷기, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3200);
+</script>
+</body>
+</html>
