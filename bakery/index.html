@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>한 번 더, 빵집 극장!</title>
+<meta name="description" content="빵 배우의 움직임을 한 명씩 찍고, 앞서 찍은 배우들과 호흡을 맞춰 6초짜리 무대를 완성하는 게임">
+<meta name="theme-color" content="#1d2340">
+<link rel="icon" href="img/bread_idle.webp">
+<link rel="stylesheet" href="style.css?v=2612122330">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button id="stageBtn" class="chip" aria-label="무대 고르기">🎭 <span id="stageName">1. 잼 한 숟가락</span></button>
+    <span id="stars" class="stars" aria-label="이 무대 별"></span>
+    <button id="soundBtn" class="chip icon" aria-label="소리 끄기">🔊</button>
+  </header>
+
+  <div id="stageWrap">
+    <canvas id="cv" width="900" height="560" aria-label="빵집 극장 무대"></canvas>
+    <div id="big" aria-live="polite"></div>
+  </div>
+
+  <div id="timeline">
+    <div id="cast"></div>
+    <div id="bar"><i id="fill"></i></div>
+    <span id="sec">6.0초</span>
+  </div>
+
+  <p id="msg" aria-live="polite"></p>
+
+  <div id="pad">
+    <div id="acts"></div>
+    <div id="keys">
+      <button id="kL" class="key" aria-label="왼쪽">◀</button>
+      <button id="kD" class="key" aria-label="떨어뜨리기">▼</button>
+      <button id="kR" class="key" aria-label="오른쪽">▶</button>
+    </div>
+    <p id="pcHint">컴퓨터: 방향키 ← → ↓ (스페이스도 ↓)</p>
+  </div>
+
+  <!-- 무대 고르기 -->
+  <section id="select" class="layer" hidden>
+    <div class="card wide">
+      <h2>무대 고르기</h2>
+      <div id="grid"></div>
+      <button class="ghost" data-close>닫기</button>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="result" class="layer" hidden>
+    <div class="card">
+      <h2 id="resTitle"></h2>
+      <p id="resWhy"></p>
+      <div id="resStars" class="bigStars"></div>
+      <p id="resCh"></p>
+      <div id="resBtns"></div>
+    </div>
+  </section>
+
+  <!-- 장면(영상 자리) -->
+  <section id="scene" class="layer" hidden>
+    <div class="sceneBox">
+      <video id="sceneVid" playsinline muted hidden></video>
+      <img id="sceneImg" alt="">
+      <p id="sceneTxt"></p>
+      <button id="sceneSkip" class="big">계속</button>
+    </div>
+  </section>
+</div>
+<script src="js/sim.js?v=2612122330"></script>
+<script src="js/stages.js?v=2612122330"></script>
+<script src="js/audio.js?v=2612122330"></script>
+<script src="js/game.js?v=2612122330"></script>
+</body>
+</html>
