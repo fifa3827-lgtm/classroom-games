@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /counter-data/
+Allow: /
+
+Sitemap: https://game.edoori.co.kr/sitemap.xml
