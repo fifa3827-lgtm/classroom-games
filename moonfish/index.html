@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>달밤 낚시터</title>
+<meta name="description" content="꼬마 고양이 모찌와 달빛 호수에서 엉뚱한 물고기 63종을 낚아 도감을 채우는 낚시 게임">
+<meta name="theme-color" content="#17153a">
+<link rel="stylesheet" href="style.css?v=2612122100">
+</head>
+<body>
+<div id="app">
+  <!-- 첫 화면 -->
+  <section id="title" class="screen on">
+    <img id="titleImg" src="img/title.webp" alt="밀짚모자를 쓴 고양이 모찌가 보름달 아래에서 붕어빵 물고기를 낚아 올린 그림">
+    <div class="titleBox">
+      <h1>달밤 낚시터</h1>
+      <p>엉뚱한 물고기 63종을 모아 보세요</p>
+      <button id="startBtn" class="big">낚시하러 가기</button>
+      <button id="introBtn" class="link">처음 영상 다시 보기</button>
+    </div>
+  </section>
+
+  <!-- 낚시터 -->
+  <section id="game" class="screen">
+    <header id="hud">
+      <button id="placeBtn" aria-label="장소 바꾸기">🏞 <span id="placeName">갈대숲</span></button>
+      <span id="shell" class="chip" aria-label="조개">🐚 <b id="shellN">0</b></span>
+      <button id="baitBtn" aria-label="미끼 고르기"><img id="baitImg" alt=""><span id="baitName">지렁이</span></button>
+      <button id="reqBtn" aria-label="오늘의 의뢰">📋 <span id="reqN">0/3</span></button>
+      <span id="clock" class="chip">☀️ 낮</span>
+      <button id="dexBtn" aria-label="도감">📖 <span id="dexN">0/63</span></button>
+      <button id="setBtn" aria-label="설정">⚙️</button>
+    </header>
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="msg"></div>
+      <div id="streak"></div>
+    </div>
+    <div id="press" role="button" aria-label="누르기 칸">누르기 칸을 꾹 눌러 던져요<small>컴퓨터: 스페이스바</small></div>
+  </section>
+
+  <!-- 물고기 카드 -->
+  <div id="card" class="pop" role="dialog" aria-modal="true">
+    <div class="cardIn">
+      <div id="cardTags"></div>
+      <img id="cardImg" alt="">
+      <h2 id="cardName"></h2>
+      <p id="cardCm"></p>
+      <p id="cardDesc"></p>
+      <p id="cardShell"></p>
+      <button class="big" id="cardOk">놓아주기</button>
+    </div>
+  </div>
+
+  <!-- 여러 창이 함께 쓰는 판 -->
+  <div id="panel" class="pop" role="dialog" aria-modal="true">
+    <div class="panelIn">
+      <div class="panelHead"><h2 id="panelTitle"></h2><button id="panelClose" aria-label="닫기">✕</button></div>
+      <div id="panelBody"></div>
+    </div>
+  </div>
+
+  <!-- 영상 -->
+  <div id="movie" class="pop">
+    <video id="vid" playsinline muted preload="auto"></video>
+    <img id="vidAlt" alt="">
+    <p id="vidCap"></p>
+    <button id="vidSkip">건너뛰기 ▶</button>
+  </div>
+
+  <div id="toast"></div>
+</div>
+<script src="fish.js?v=2612122100"></script>
+<script src="logic.js?v=2612122100"></script>
+<script src="game.js?v=2612122100"></script>
+</body>
+</html>
