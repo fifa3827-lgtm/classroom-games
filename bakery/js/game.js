@@ -2,21 +2,24 @@
 (function () {
   'use strict';
   var C = Sim.C, TAKE = C.TAKE, DT = 1000 / C.HZ;
-  var ICON = { bread: 'bread_idle', cro: 'cro_idle', bagel: 'bagel_idle' };
+  var ICON = { bread: 'bread_idle', cro: 'cro_idle', bagel: 'bagel_idle', baguette: 'baguette_idle' };
   var SAVE_KEY = 'bakeryTheater.v1';
   var VIDEO = { first: 'video/first.mp4', finale: 'video/finale.mp4' };
 
   // ---------- 저장 ----------
-  var save = { stars: {}, mute: false, last: 0, seen: {} };
+  var save = { stars: {}, mute: false, last: 0, seen: {}, slow: false, best: {} };
   try { var sv = JSON.parse(localStorage.getItem(SAVE_KEY)); if (sv && sv.stars) save = Object.assign(save, sv); } catch (e) {}
+  if (!save.best || typeof save.best !== 'object') save.best = {};
   function store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+  function starTxt(sv) { return (sv.c ? '⭐' : '☆') + (sv.x ? '⭐' : '☆') + (sv.n ? '⭐' : '☆'); }
   function unlocked(i) { return i === 0 || !!(save.stars[i - 1] && save.stars[i - 1].c); }
 
   // ---------- 그림 ----------
   var IMG = {}, NAMES = ['bg_stage', 'shelf', 'tray', 'jam', 'jam_splat', 'strawberry',
     'bread_idle', 'bread_walk', 'bread_push', 'bread_bow', 'bread_oops',
     'cro_idle', 'cro_walk', 'cro_drop', 'cro_happy', 'cro_lick',
-    'bagel_idle', 'bagel_roll', 'bagel_push', 'bagel_happy', 'bagel_oops'];
+    'bagel_idle', 'bagel_roll', 'bagel_push', 'bagel_happy', 'bagel_oops',
+    'baguette_idle', 'baguette_walk', 'baguette_bridge', 'baguette_happy', 'baguette_oops'];
   NAMES.forEach(function (n) { var im = new Image(); im.src = 'img/' + n + '.webp'; IMG[n] = im; });
   function ok(im) { return im && im.complete && im.naturalWidth > 0; }
 
@@ -27,7 +30,7 @@
     msg: $('msg'), acts: $('acts'), kL: $('kL'), kD: $('kD'), kR: $('kR'), wrap: $('stageWrap') };
 
   // ---------- 게임 상태 ----------
-  var G = { si: 0, st: null, recs: {}, cur: 0, phase: 'ready', s: null, res: null, t0: 0, hold: 0, glow: false };
+  var G = { si: 0, st: null, recs: {}, cur: 0, phase: 'ready', s: null, res: null, t0: 0, hold: 0, glow: false, retakes: 0, marks: null, cheerAt: -9999, awwAt: -9999 };
   var held = { L: false, R: false }, pendD = false;
 
   function who() { return G.st.order[G.cur]; }
@@ -38,10 +41,11 @@
     G.si = i; G.st = STAGES[i]; save.last = i; store(); hideLayer('result');
     resetAll();
   }
-  function resetAll() { G.recs = {}; G.cur = 0; toReady(); }
+  function resetAll() { G.recs = {}; G.cur = 0; G.retakes = 0; toReady(); }
   function toReady() {
     G.phase = 'ready'; G.s = Sim.init(G.st); G.res = null; G.hold = 0;
     held.L = held.R = false; pendD = false;
+    G.marks = computeMarks();
     ui();
   }
   function startCount() {
@@ -56,7 +60,7 @@
     var last = G.cur >= G.st.order.length ? G.st.order.length - 1 : G.cur - 1;
     if (G.phase === 'result' || G.phase === 'end') last = G.st.order.length - 1;
     if (last < 0) return resetAll();
-    delete G.recs[G.st.order[last]];
+    delete G.recs[G.st.order[last]]; G.retakes++;
     G.cur = last; hideLayer('result'); toReady();
   }
   function endTake() {
@@ -76,7 +80,9 @@
     G.phase = 'scene';
     var i = G.si, firstClear = !(save.stars[i] && save.stars[i].c);
     var prev = save.stars[i] || { c: 0, x: 0 };
-    save.stars[i] = { c: 1, x: prev.x || (G.res.star2 ? 1 : 0) };
+    save.stars[i] = { c: 1, x: prev.x || (G.res.star2 ? 1 : 0), n: prev.n || (G.retakes === 0 ? 1 : 0) };
+    G.prevBest = save.best[i];
+    if (G.res.time >= 0 && !(save.best[i] <= G.res.time)) save.best[i] = G.res.time;
     store();
     var sc = null;
     if (i === 0 && !save.seen.first) { sc = 'first'; save.seen.first = 1; }
@@ -111,7 +117,13 @@
       }
     }
   }
-  function sounds(ev) { for (var i = 0; i < ev.length; i++) Sfx.play(ev[i]); }
+  function sounds(ev) {
+    for (var i = 0; i < ev.length; i++) {
+      Sfx.play(ev[i]);
+      if (ev[i] === 'land') { G.cheerAt = performance.now(); Sfx.play('cheer'); }
+      if (ev[i] === 'splat' || ev[i] === 'fall') G.awwAt = performance.now();
+    }
+  }
 
   // ---------- 그리기 ----------
   var scale = 1, dpr = 1, VX = 60, VW = 780; // 무대 양옆 남는 배경은 잘라 보여 줌
@@ -178,8 +190,10 @@
     if (end && G.res) {
       if (actor === 'bread') return G.res.ok ? 'bread_bow' : 'bread_oops';
       if (actor === 'cro') return G.res.ok ? 'cro_happy' : 'cro_lick';
+      if (actor === 'baguette') return G.res.ok ? 'baguette_happy' : 'baguette_oops';
       return G.res.ok ? 'bagel_happy' : 'bagel_oops';
     }
+    if (actor === 'baguette') return s.baguette.d ? 'baguette_walk' : 'baguette_idle';
     if (actor === 'bread') return s.bread.push ? 'bread_push' : s.bread.d ? 'bread_walk' : 'bread_idle';
     if (actor === 'cro') return s.cro.cool > 10 ? 'cro_drop' : s.cro.d ? 'cro_walk' : 'cro_idle';
     return s.bagel.push ? 'bagel_push' : Math.abs(s.bagel.v) > 0.4 ? 'bagel_roll' : 'bagel_idle';
@@ -189,6 +203,7 @@
     var s = G.s, st = G.st;
     cx.setTransform(scale, 0, 0, scale, -VX * scale, 0);
     drawBg();
+    drawHole();
     drawGoal(s);
     var rec = G.phase === 'rec' || G.phase === 'count' || G.phase === 'ready';
     var cur = (G.phase === 'rec' || G.phase === 'count' || G.phase === 'ready') ? who() : null;
@@ -223,11 +238,14 @@
     // 지금 배우 발밑 조명
     if (cur === 'bread') ellipse(s.bread.x, C.FLOOR + 4, 62, 13, 'rgba(255,240,170,0.75)');
     if (cur === 'bagel' && s.bagel) ellipse(s.bagel.x, C.FLOOR + 4, 66, 13, 'rgba(255,240,170,0.75)');
+    if (cur === 'baguette' && s.baguette && !s.baguette.lie) ellipse(s.baguette.x, C.FLOOR + 4, 44, 11, 'rgba(255,240,170,0.75)');
+    // 바게트 다리(쟁반보다 먼저 그려서 쟁반이 위로 지나감)
+    if (s.baguette && s.baguette.lie) drawBaguette(s, true);
 
     // 쟁반
     var tr = s.tray, trayW = 168, trayH = ok(IMG.tray) ? Math.min(60, trayW * IMG.tray.naturalHeight / IMG.tray.naturalWidth) : 26;
     var tx = tr.x, ty = C.FLOOR, trot = 0;
-    if (tr.fallen) { var k = s.t - tr.fallT; tx = tr.fallX + k * 3; ty = C.FLOOR + k * k * 0.35; trot = k * 0.08; }
+    if (tr.fallen) { var k = s.t - tr.fallT; tx = tr.fallX + k * (tr.hole ? 0.4 : 3); ty = C.FLOOR + k * k * 0.35; trot = k * (tr.hole ? 0.03 : 0.08); }
     if (ty < C.H + 80) {
       if (G.glow && !tr.fallen) {
         cx.save(); cx.shadowColor = '#ffe36e'; cx.shadowBlur = 28; cx.strokeStyle = '#ffe36e'; cx.lineWidth = 6;
@@ -254,19 +272,81 @@
       if (playing('bagel')) badge(s.bagel.x, C.FLOOR - 145, '▶', 'rgba(40,120,90,0.85)');
     }
 
+    if (s.baguette && !s.baguette.lie) drawBaguette(s, false);
+
     // 떨어지는 토핑
     s.falling.forEach(function (f) { drawImg(f.kind === 'jam' ? 'jam' : 'strawberry', f.x, f.y + 10, 38); });
 
     // 첫 배우 안내 화살표
     if (G.phase === 'ready' && G.cur === 0 && blink) {
-      var a = who(), ax = a === 'bread' ? s.bread.x : a === 'bagel' ? s.bagel.x : s.cro.x, ay = a === 'cro' ? C.SHELF - 150 : C.FLOOR - 185;
+      var a = who(), ax = a === 'bread' ? s.bread.x : a === 'bagel' ? s.bagel.x : a === 'baguette' ? s.baguette.x : s.cro.x, ay = a === 'cro' ? C.SHELF - 150 : C.FLOOR - 185;
       var dir = G.st.ctrl[a].indexOf('R') >= 0 && a !== 'bagel' ? '▶' : G.st.ctrl[a].indexOf('L') >= 0 ? '◀' : '▼';
       badge(ax, ay, dir + ' 눌러요', 'rgba(214,72,60,0.92)');
     }
     // 녹화 표시
-    if (G.phase === 'rec' && blink) badge(VX + 62, 30, '● 촬영', 'rgba(200,40,40,0.9)');
+    if (G.phase === 'rec' && blink) badge(VX + (save.slow ? 92 : 62), 30, save.slow ? '● 촬영 🐢' : '● 촬영', 'rgba(200,40,40,0.9)');
+    drawCrowd(now, s);
     if (G.phase === 'show') badge(VX + VW / 2, 30, '공연 중', 'rgba(150,40,60,0.9)');
     drawNeed(s);
+  }
+  function drawHole() {
+    var H = G.st.hole; if (!H) return;
+    var gr = cx.createLinearGradient(0, C.FLOOR, 0, C.H);
+    gr.addColorStop(0, '#120c18'); gr.addColorStop(1, '#2a1a22');
+    cx.fillStyle = gr; cx.fillRect(H[0], C.FLOOR - 2, H[1] - H[0], C.H - C.FLOOR + 2);
+    cx.fillStyle = '#7a4a2a'; cx.fillRect(H[0] - 4, C.FLOOR - 2, 6, C.H - C.FLOOR); cx.fillRect(H[1] - 2, C.FLOOR - 2, 6, C.H - C.FLOOR);
+  }
+  function drawBaguette(s, lying) {
+    var u = s.baguette;
+    if (lying && u.bridge) {
+      var H = G.st.hole, w = H[1] - H[0] + 70, im = IMG.baguette_bridge, h = ok(im) ? w * im.naturalHeight / im.naturalWidth : 30;
+      if (ok(im)) cx.drawImage(im, u.x - w / 2, C.FLOOR + 6 - h, w, h); else { cx.fillStyle = '#c98a3c'; cx.fillRect(u.x - w / 2, C.FLOOR - 24, w, 30); }
+    } else if (lying) {
+      var im2 = IMG.baguette_bridge, w2 = 150, h2 = ok(im2) ? w2 * im2.naturalHeight / im2.naturalWidth : 30;
+      if (ok(im2)) cx.drawImage(im2, u.x - w2 / 2, C.FLOOR + 4 - h2, w2, h2);
+    } else {
+      var gp = pose('baguette', s);
+      drawImg(gp, u.x, C.FLOOR + 4, 170, gp === 'baguette_walk' && u.d > 0);
+    }
+    if (playing('baguette')) badge(u.x, lying ? C.FLOOR - 60 : C.FLOOR - 190, '▶', 'rgba(40,120,90,0.85)');
+  }
+  // 객석: 잼이 얹히면 들썩이고 「오오!」, 떨어지면 「아이고!」
+  function drawCrowd(now, s) {
+    var up = now - G.cheerAt < 900, aw = now - G.awwAt < 900;
+    for (var i = 0; i < 9; i++) {
+      var x = VX + 40 + i * (VW - 80) / 8, j = up ? Math.abs(Math.sin(now / 90 + i * 1.7)) * 10 : 0;
+      cx.fillStyle = 'rgba(18,12,30,0.88)';
+      cx.beginPath(); cx.ellipse(x, C.H + 6 - j, 40, 22, 0, 0, Math.PI * 2); cx.fill();
+      cx.beginPath(); cx.arc(x, C.H - 26 - j, 17, 0, Math.PI * 2); cx.fill();
+    }
+    if (up) badge(s.tray.x, C.FLOOR - 120, '오오!', 'rgba(230,150,40,0.92)');
+    else if (aw) badge(VX + VW / 2, C.H - 70, '아이고!', 'rgba(110,90,140,0.92)');
+  }
+  // 앞 배우들만 돌려 보고 시간 막대에 표시할 것(쟁반이 움직이는 때, 일어나는 일, 크루아상은 잼이 얹히는 때)
+  function computeMarks() {
+    if (!G.st || G.cur === 0) return null;
+    var me = who(), o = others(), s = Sim.init(G.st), m = { bands: [], catches: [], dots: [], catchAny: false };
+    var mv0 = -1, c0 = -1;
+    for (var t = 0; t <= TAKE; t++) {
+      var moving = t < TAKE && s.tray.v !== 0 && !s.tray.fallen;
+      if (moving && mv0 < 0) mv0 = t; if (!moving && mv0 >= 0) { m.bands.push([mv0, t]); mv0 = -1; }
+      var c = me === 'cro' && !/[LR]/.test(G.st.ctrl.cro) && t < TAKE && Sim.predictCatch(s, G.st, o, 'cro'); // 걷는 크루아상은 자리가 바뀌어 미리 알 수 없음
+      if (c && c0 < 0) c0 = t; if (!c && c0 >= 0) { m.catches.push([c0, t]); c0 = -1; m.catchAny = true; }
+      if (t === TAKE) break;
+      Sim.step(s, G.st, Sim.inputsAt(o, t, null));
+      s.ev.forEach(function (e) { if (e === 'land' || e === 'fall' || e === 'lie') m.dots.push([t, e]); });
+    }
+    return m;
+  }
+  function drawMarks() {
+    var box = $('marks'), m = G.marks, show = m && (G.phase === 'ready' || G.phase === 'count' || G.phase === 'rec');
+    var key = show ? G.si + ':' + G.cur : '';
+    if (box.dataset.k === key) return; box.dataset.k = key; box.innerHTML = '';
+    if (!show) return;
+    function pc(t) { return (t / TAKE * 100).toFixed(2) + '%'; }
+    m.bands.forEach(function (b) { var d = document.createElement('i'); d.className = 'band'; d.style.left = pc(b[0]); d.style.width = pc(b[1] - b[0]); box.appendChild(d); });
+    m.catches.forEach(function (b) { var d = document.createElement('i'); d.className = 'band catch'; d.style.left = pc(b[0]); d.style.width = pc(Math.max(2, b[1] - b[0])); box.appendChild(d); });
+    m.dots.forEach(function (p) { var d = document.createElement('i'); d.className = 'dot ' + p[1]; d.style.left = pc(p[0]); box.appendChild(d); });
   }
   function playing(actor) {
     if (!G.recs[actor]) return false;
@@ -292,7 +372,7 @@
     var st = G.st, a = who && G.cur < st.order.length ? who() : null;
     el.stageName.textContent = (G.si + 1) + '. ' + st.name;
     var sv = save.stars[G.si] || {};
-    el.stars.textContent = (sv.c ? '⭐' : '☆') + (sv.x ? '⭐' : '☆');
+    el.stars.textContent = starTxt(sv);
     // 출연진
     el.cast.innerHTML = '';
     st.order.forEach(function (n, i) {
@@ -308,11 +388,14 @@
     el.kD.hidden = !(showKeys && allow('D'));
     var pulse = G.phase === 'ready' && G.cur === 0;
     [el.kL, el.kR, el.kD].forEach(function (k) { k.classList.toggle('pulse', pulse); });
+    var firstKey = a && G.st.ctrl[a].indexOf('R') >= 0 && a !== 'bagel' ? el.kR : a && G.st.ctrl[a].indexOf('L') >= 0 ? el.kL : el.kD;
+    [el.kL, el.kR].forEach(function (k) { k.classList.toggle('teach', teaching() && pulse && k === firstKey); });
     // 안내
     var m = '';
     if (G.phase === 'ready' && G.cur === 0) m = '<b>' + ACTOR[a] + ' 차례</b> ' + st.hint[a];
     else if (G.phase === 'ready') m = '<b>' + ACTOR[a] + ' 차례</b> ' + st.hint[a];
     else if (G.phase === 'count' || G.phase === 'rec') m = '<b>● ' + ACTOR[a] + '</b> ' + st.hint[a];
+    if (a === 'cro' && G.marks && G.marks.catchAny && (G.phase === 'ready' || G.phase === 'count' || G.phase === 'rec')) m += ' <span class="tip">(시간 막대의 초록 칸에 누르면 얹혀요)</span>';
     else if (G.phase === 'show') m = '모두 함께 공연해요! (화면을 누르면 건너뛰어요)';
     else if (G.phase === 'end') m = G.res.ok ? '성공!' : G.res.why;
     el.msg.innerHTML = m;
@@ -342,8 +425,10 @@
     var t = G.s ? Math.min(G.s.t, TAKE) : 0;
     el.fill.style.width = (t / TAKE * 100) + '%';
     el.fill.className = G.phase === 'rec' ? 'rec' : '';
+    drawMarks();
     el.sec.textContent = ((TAKE - t) / C.HZ).toFixed(1) + '초';
   }
+  function teaching() { return G.si === 0 && !(save.stars[0] && save.stars[0].c); }
 
   // ---------- 겹창 ----------
   var BACK = ['top', 'stageWrap', 'timeline', 'msg', 'pad'];
@@ -374,8 +459,12 @@
     var r = G.res, ch = G.st.challenge, sv = save.stars[G.si] || {};
     $('resTitle').textContent = r.ok ? '공연 성공!' : '앗, 아쉬워요';
     $('resWhy').textContent = r.ok ? '' : r.why;
-    $('resStars').innerHTML = r.ok ? '<span>⭐</span><span class="' + (r.star2 ? '' : 'off') + '">⭐</span>' : '';
-    $('resCh').innerHTML = '도전 과제: ' + ch.text + (r.ok && r.star2 ? ' <b>성공!</b>' : sv.x ? ' (이미 받음)' : '');
+    var one = r.ok && G.retakes === 0;
+    $('resStars').innerHTML = r.ok ? '<span>⭐</span><span class="' + (r.star2 ? '' : 'off') + '">⭐</span><span class="' + (one ? '' : 'off') + '">⭐</span>' : '';
+    var tm = '';
+    if (r.ok && r.time >= 0) tm = '<br>완성 시간 ' + (r.time / C.HZ).toFixed(1) + '초' + (G.prevBest >= 0 && r.time < G.prevBest ? ' <b>최고 기록!</b>' : save.best[G.si] >= 0 && save.best[G.si] < r.time ? ' (최고 ' + (save.best[G.si] / C.HZ).toFixed(1) + '초)' : '');
+    $('resCh').innerHTML = '도전 과제: ' + ch.text + (r.ok && r.star2 ? ' <b>성공!</b>' : sv.x ? ' (이미 받음)' : '') +
+      '<br>다시 찍기 없이 완성하기' + (one ? ' <b>성공!</b>' : sv.n ? ' (이미 받음)' : '') + tm;
     var box = $('resBtns'); box.innerHTML = '';
     var lastName = ACTOR[G.st.order[G.st.order.length - 1]];
     function btn(t, cls, fn) { var b = document.createElement('button'); b.textContent = t; b.className = cls; b.onclick = function () { Sfx.play('click'); fn(); }; box.appendChild(b); }
@@ -397,7 +486,7 @@
       var b = document.createElement('button'), sv = save.stars[i] || {}, open = unlocked(i);
       b.className = 'stg' + (i === G.si ? ' cur' : '') + (open ? '' : ' lock');
       b.disabled = !open;
-      b.innerHTML = '<b>' + (i + 1) + '</b><span>' + (open ? st.name : '🔒') + '</span><i>' + (sv.c ? '⭐' : '☆') + (sv.x ? '⭐' : '☆') + '</i>';
+      b.innerHTML = '<b>' + (i + 1) + '</b><span>' + (open ? st.name : '🔒') + '</span><i>' + starTxt(sv) + (save.best[i] >= 0 ? '<br><small>' + (save.best[i] / C.HZ).toFixed(1) + '초</small>' : '') + '</i>';
       b.onclick = function () { Sfx.play('click'); hideLayer('select'); loadStage(i); if (document.activeElement) document.activeElement.blur(); };
       grid.appendChild(b);
     });
@@ -454,8 +543,18 @@
   $('stageBtn').onclick = function () { Sfx.unlock(); Sfx.play('click'); if (G.phase !== 'ready' && G.phase !== 'result') return; openSelect(); };
   document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { Sfx.play('click'); hideLayer(b.closest('.layer').id); }; });
   var soundBtn = $('soundBtn');
-  function soundUi() { soundBtn.textContent = save.mute ? '🔇' : '🔊'; soundBtn.setAttribute('aria-label', save.mute ? '소리 켜기' : '소리 끄기'); Sfx.setMuted(save.mute); }
+  var bgm = $('bgm'), bgmOn = false; bgm.volume = 0.35;
+  function bgmSync() { if (save.mute || document.hidden || !bgmOn) bgm.pause(); else bgm.play().catch(function () {}); }
+  // 터치는 손을 뗄 때(pointerup·touchend)만 재생이 허락돼서, 실제로 나올 때까지 입력마다 다시 시도
+  function startBgm() { bgmOn = true; if (bgm.paused) bgmSync(); }
+  ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(function (t) { document.addEventListener(t, startBgm, true); });
+  document.addEventListener('visibilitychange', bgmSync);
+  function soundUi() { bgmSync(); soundBtn.textContent = save.mute ? '🔇' : '🔊'; soundBtn.setAttribute('aria-label', save.mute ? '소리 켜기' : '소리 끄기'); Sfx.setMuted(save.mute); }
   soundBtn.onclick = function () { save.mute = !save.mute; store(); soundUi(); Sfx.unlock(); Sfx.play('click'); };
+  var slowBtn = $('slowBtn');
+  function slowUi() { slowBtn.classList.toggle('on', !!save.slow); slowBtn.setAttribute('aria-pressed', save.slow ? 'true' : 'false'); slowBtn.title = save.slow ? '느리게 찍기 켜짐' : '느리게 찍기'; }
+  slowBtn.onclick = function () { save.slow = !save.slow; store(); slowUi(); Sfx.unlock(); Sfx.play('click'); };
+  slowUi();
 
   // ---------- 돌리기 ----------
   var last = performance.now(), acc = 0;
@@ -470,12 +569,14 @@
     if (G.phase === 'rec' || G.phase === 'show' || (G.phase === 'ready' && G.cur > 0)) {
       acc += dt;
       var guard = 0;
-      while (acc >= DT && guard++ < 8) { acc -= DT; tick(); }
+      var stepMs = save.slow && G.phase === 'rec' ? DT * 2 : DT; // 느리게 찍기: 촬영만 절반 속도(계산 간격은 그대로)
+      while (acc >= stepMs && guard++ < 8) { acc -= stepMs; tick(); }
       if (guard >= 8) acc = 0;
       timeBar();
     } else acc = 0;
     if (G.phase === 'end' && now - G.t0 > 1300) { if (G.res.ok) startShow(); else showResult(); }
     G.glow = G.phase === 'rec' && who() === 'cro' && Sim.predictCatch(G.s, G.st, others(), 'cro');
+    el.kD.classList.toggle('teach', G.glow && teaching());
     render(now);
     requestAnimationFrame(frame);
   }
@@ -484,7 +585,8 @@
   if (window.ResizeObserver) new ResizeObserver(fit).observe(el.wrap); else window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', function () { setTimeout(fit, 200); });
   soundUi();
-  loadStage(Math.min(save.last || 0, STAGES.length - 1));
+  var li = Math.min(save.last | 0, STAGES.length - 1);
+  loadStage(li > 0 && unlocked(li) ? li : 0);
   fit();
   requestAnimationFrame(frame);
   window.__G = G; // 시험용으로 들여다보기

@@ -1,4 +1,4 @@
-// 무대 8개. x는 무대 좌표(0~900). 쟁반 반폭 66, 식빵 38, 베이글 44.
+// 무대 12개. x는 무대 좌표(0~900). 쟁반 반폭 66, 식빵 38, 베이글 44.
 (function (root) {
   var STAGES = [
     { name: '잼 한 숟가락', order: ['bread', 'cro'],
@@ -48,9 +48,33 @@
       bread: { x: 130 }, tray: { x: 234 }, cro: { x: 700, min: 560, max: 760, drops: ['jam', 'berry'] }, bagel: { x: 776 },
       goal: [400, 500], need: { jam: 1, berry: 1 },
       challenge: { type: 'nostop', text: '쟁반을 한 번도 세우지 않고 완성하기' },
-      hint: { bread: '쟁반을 오른쪽으로 밀고, 받아 줄 자리로 물러나요', cro: '선반을 걸으며 잼과 딸기를 얹어요', bagel: '쟁반을 가운데 조명 자리로 돌려보내요' } }
+      hint: { bread: '쟁반을 오른쪽으로 밀고, 받아 줄 자리로 물러나요', cro: '선반을 걸으며 잼과 딸기를 얹어요', bagel: '쟁반을 가운데 조명 자리로 돌려보내요' } },
+    { name: '바게트 다리', order: ['baguette', 'bread'],
+      ctrl: { baguette: 'LD', bread: 'R' }, hole: [380, 480],
+      bread: { x: 130 }, tray: { x: 234 }, baguette: { x: 700 },
+      goal: [580, 780], need: {},
+      challenge: { type: 'fast', t: 180, text: '3초 안에 완성하기' },
+      hint: { baguette: '◀로 구멍 끝까지 걸어가 ▼를 누르면 누워서 다리가 돼요', bread: '다리를 건너 쟁반을 조명 자리까지 밀어요' } },
+    { name: '믿고 밀어요', order: ['bread', 'baguette'],
+      ctrl: { bread: 'LR', baguette: 'LD' }, hole: [520, 610],
+      bread: { x: 130 }, tray: { x: 234 }, baguette: { x: 720 },
+      goal: [660, 790], need: {},
+      challenge: { type: 'fast', t: 210, text: '3초 반 안에 완성하기' },
+      hint: { bread: '아직 다리가 없어도 믿고 밀어요! 다리는 다음 배우가 놓아요', baguette: '◀로 구멍 끝까지 가서 ▼! 쟁반이 오기 전에 다리를 놓아요' } },
+    { name: '다리 건너 잼', order: ['baguette', 'bread', 'cro'],
+      ctrl: { baguette: 'LD', bread: 'LR', cro: 'D' }, hole: [340, 440],
+      bread: { x: 130 }, tray: { x: 234 }, baguette: { x: 640 }, cro: { x: 660, drops: ['jam'] },
+      goal: [600, 780], need: { jam: 1 },
+      challenge: { type: 'fast', t: 180, text: '3초 안에 완성하기' },
+      hint: { baguette: '구멍 끝에서 ▼로 다리를 놓아요', bread: '다리를 건너 쟁반을 크루아상 밑으로 밀어요', cro: '빛날 때 ▼로 잼!' } },
+    { name: '다 함께 커튼콜', order: ['baguette', 'bread', 'bagel', 'cro'],
+      ctrl: { baguette: 'LD', bread: 'LR', bagel: 'LR', cro: 'LRD' }, hole: [330, 420],
+      bread: { x: 130 }, tray: { x: 234 }, baguette: { x: 520 }, bagel: { x: 776 }, cro: { x: 600, min: 300, max: 760, drops: ['jam', 'berry'] },
+      goal: [480, 600], need: { jam: 1, berry: 1 },
+      challenge: { type: 'nostop', text: '쟁반을 한 번도 세우지 않고 완성하기' },
+      hint: { baguette: '구멍 끝에서 ▼로 다리를 놓아요', bread: '다리를 건너 쟁반을 오른쪽으로 밀어요', bagel: '쟁반을 조명 자리로 돌려보내요', cro: '선반을 걸으며 잼과 딸기를 얹어요' } }
   ];
-  var ACTOR = { bread: '식빵', cro: '크루아상', bagel: '베이글' };
+  var ACTOR = { bread: '식빵', cro: '크루아상', bagel: '베이글', baguette: '바게트' };
   if (typeof module !== 'undefined') module.exports = { STAGES: STAGES, ACTOR: ACTOR };
   else { root.STAGES = STAGES; root.ACTOR = ACTOR; }
 })(this);

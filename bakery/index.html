@@ -7,13 +7,14 @@
 <meta name="description" content="빵 배우의 움직임을 한 명씩 찍고, 앞서 찍은 배우들과 호흡을 맞춰 6초짜리 무대를 완성하는 게임">
 <meta name="theme-color" content="#1d2340">
 <link rel="icon" href="img/bread_idle.webp">
-<link rel="stylesheet" href="style.css?v=2612122330">
+<link rel="stylesheet" href="style.css?v=2612130200">
 </head>
 <body>
 <div id="app">
   <header id="top">
     <button id="stageBtn" class="chip" aria-label="무대 고르기">🎭 <span id="stageName">1. 잼 한 숟가락</span></button>
     <span id="stars" class="stars" aria-label="이 무대 별"></span>
+    <button id="slowBtn" class="chip icon" aria-label="느리게 찍기" aria-pressed="false">🐢</button>
     <button id="soundBtn" class="chip icon" aria-label="소리 끄기">🔊</button>
   </header>
 
@@ -24,7 +25,7 @@
 
   <div id="timeline">
     <div id="cast"></div>
-    <div id="bar"><i id="fill"></i></div>
+    <div id="bar"><i id="fill"></i><div id="marks"></div></div>
     <span id="sec">6.0초</span>
   </div>
 
@@ -69,10 +70,11 @@
       <button id="sceneSkip" class="big">계속</button>
     </div>
   </section>
+  <audio id="bgm" src="audio/bgm.mp3" loop preload="none"></audio>
 </div>
-<script src="js/sim.js?v=2612122330"></script>
-<script src="js/stages.js?v=2612122330"></script>
-<script src="js/audio.js?v=2612122330"></script>
-<script src="js/game.js?v=2612122330"></script>
+<script src="js/sim.js?v=2612130200"></script>
+<script src="js/stages.js?v=2612130200"></script>
+<script src="js/audio.js?v=2612130200"></script>
+<script src="js/game.js?v=2612130200"></script>
 </body>
 </html>

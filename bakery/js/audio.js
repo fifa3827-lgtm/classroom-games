@@ -38,6 +38,7 @@
     win: function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.11, 0.35, 'triangle', 0.25); }); },
     fail: function (t) { [392, 330, 262].forEach(function (f, i) { tone(f, t + i * 0.16, 0.3, 'triangle', 0.2); }); },
     clap: function (t) { for (var i = 0; i < 26; i++) noise(t + i * 0.05 + Math.random() * 0.04, 0.05, 0.25, 1800 + Math.random() * 1500); },
+    cheer: function (t) { for (var i = 0; i < 12; i++) noise(t + i * 0.04 + Math.random() * 0.03, 0.05, 0.16, 1600 + Math.random() * 1500); tone(330, t, 0.45, 'sine', 0.1, 440); },
     star: function (t) { tone(1319, t, 0.4, 'sine', 0.22); tone(1760, t + 0.08, 0.5, 'sine', 0.18); }
   };
   root.Sfx = {

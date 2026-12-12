@@ -7,7 +7,7 @@
     FLOOR: 478, L: 84, R: 820,    // 무대 바닥 높이, 왼쪽·오른쪽 끝(커튼 안쪽)
     SHELF: 246,                   // 선반 윗면
     TRAY_TOP: 454,                // 쟁반 윗면(토핑이 얹히는 높이)
-    BREAD_HW: 38, TRAY_HW: 66, BAGEL_HW: 44,
+    BREAD_HW: 38, TRAY_HW: 66, BAGEL_HW: 44, BAGU_HW: 24, BAGU_SPD: 3,
     BREAD_SPD: 3.2, CRO_SPD: 3, BAGEL_ACC: 0.42, BAGEL_MAX: 6, BAGEL_FR: 0.93,
     TRAY_FR: 0.94, CATCH: 10, DROP_COOL: 24, GRAV: 0.4, SPOON_Y: 232
   };
@@ -20,6 +20,7 @@
       tray: { x: st.tray.x, v: 0, fr: st.tray.fr || C.TRAY_FR, fallen: false, fallX: 0, fallT: 0, items: [] },
       bagel: st.bagel ? { x: st.bagel.x, v: 0, push: false, rot: 0 } : null,
       cro: st.cro ? { x: st.cro.x, d: 0, drops: st.cro.drops.slice(), cool: 0 } : null,
+      baguette: st.baguette ? { x: st.baguette.x, d: 0, lie: false, bridge: false } : null,
       falling: [], splats: [], ev: [],
       moved: false, stopped: false, okSince: -1, everOk: false
     };
@@ -63,6 +64,20 @@
       else { g.v *= C.BAGEL_FR; if (Math.abs(g.v) < 0.05) g.v = 0; }
       g.x += g.v;
     }
+    // 바게트: 걷다가 ▼로 눕는다(한 번 누우면 그대로). 구멍 끝에서 누우면 구멍 위 다리가 된다
+    var u = s.baguette, H = st.hole;
+    if (u && !u.lie) {
+      var ui = inp.baguette | 0, hw = C.BAGU_HW;
+      u.d = ((ui & IN_R) ? 1 : 0) - ((ui & IN_L) ? 1 : 0);
+      var nx = Math.max(C.L + hw, Math.min(C.R - hw, u.x + u.d * C.BAGU_SPD));
+      if (H && nx + hw > H[0] && nx - hw < H[1]) nx = u.x < (H[0] + H[1]) / 2 ? H[0] - hw : H[1] + hw; // 구멍에는 못 들어감
+      u.x = nx;
+      if (ui & IN_D) {
+        u.lie = true; u.d = 0; s.ev.push('lie');
+        if (H && (Math.abs(u.x - (H[1] + hw)) < 8 || Math.abs(u.x - (H[0] - hw)) < 8)) { u.bridge = true; u.x = (H[0] + H[1]) / 2; }
+      }
+    }
+    var bridged = !H || (u && u.bridge);
     // 쟁반
     var wasMoving = tr.v !== 0;
     if (!tr.fallen) {
@@ -97,6 +112,8 @@
       if (st.cliffR && tr.x > C.R) { tr.fallen = true; tr.fallX = tr.x; tr.fallT = s.t; s.ev.push('fall'); }
       else if (tr.x > C.R - tw && !st.cliffR) { tr.x = C.R - tw; if (tr.v > 0) tr.v = 0; }
     }
+    if (!tr.fallen && !bridged && tr.x > H[0] && tr.x < H[1]) { tr.fallen = true; tr.hole = true; tr.fallX = tr.x; tr.fallT = s.t; s.ev.push('fall'); }
+    if (!bridged) b.x = Math.min(b.x, H[0] - bw);
     if (!tr.fallen) b.x = Math.min(b.x, tr.x - tw - bw);
     else if (g) b.x = Math.min(b.x, g.x - gw - bw);
     else b.x = Math.min(b.x, C.R - bw);
@@ -129,10 +146,10 @@
   // 결과: {ok, why, star2}
   function judge(s, st) {
     var tr = s.tray, r = { ok: false, why: '', star2: false };
-    if (tr.fallen) { r.why = '쟁반이 무대 밖으로 떨어졌어요'; return r; }
+    if (tr.fallen) { r.why = tr.hole ? '쟁반이 구멍에 빠졌어요' : '쟁반이 무대 밖으로 떨어졌어요'; return r; }
     for (var k in st.need) if (count(tr.items, k) < st.need[k]) { r.why = (k === 'jam' ? '잼이' : '딸기가') + ' 모자라요'; return r; }
     if (tr.x < st.goal[0] || tr.x > st.goal[1]) { r.why = '쟁반이 조명 자리에 없어요'; return r; }
-    r.ok = true;
+    r.ok = true; r.time = s.okSince;
     var ch = st.challenge;
     if (ch.type === 'fast') r.star2 = s.okSince >= 0 && s.okSince <= ch.t;
     else if (ch.type === 'nostop') r.star2 = !s.stopped;
@@ -147,7 +164,7 @@
     return s;
   }
   function inputsAt(recs, t, live) {
-    var o = { bread: 0, cro: 0, bagel: 0 };
+    var o = { bread: 0, cro: 0, bagel: 0, baguette: 0 };
     for (var k in recs) if (recs[k]) o[k] = recs[k][t] | 0;
     if (live) o[live.who] = live.bits;
     return o;
