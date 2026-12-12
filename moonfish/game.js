@@ -252,6 +252,7 @@ const cv = $('cv'), cx = cv.getContext('2d');
 function drawImg(i, x, y, w, h) { if (!ok(i)) return false; const r = Math.min(w / i.naturalWidth, h / i.naturalHeight), dw = i.naturalWidth * r, dh = i.naturalHeight * r; cx.drawImage(i, x + (w - dw) / 2, y + h - dh, dw, dh); return true; } // 비율 지키고 아래·가운데 맞춤
 let dock = null; // 배경 속 선착장 위치(모찌를 세울 곳)
 // 배경 그림마다 잰 선착장 바닥 가운데(그림 폭·높이에 대한 비율)
+const HAND = { idle: [.6, .63], cast: [.82, .32], reel: [.77, .43], catch: [.83, .32], miss: [.82, .32], fever: [.83, .35], sleepy: [.77, .47], surprise: [.7, .55] }; // 자세별 앞발 자리(그림 칸 비율)
 const DOCK = { bridge_day: [.05, .82], bridge_eve: [.12, .83], bridge_night: [.12, .91], deep_day: [.12, .9], deep_eve: [.17, .9], deep_night: [.13, .9], reed_day: [.15, .88], reed_eve: [.13, .87], reed_night: [.1, .84], stars_day: [.07, .89], stars_eve: [.14, .9], stars_night: [.1, .89] };
 function cover(i, W, H, key) { const r = Math.max(W / i.naturalWidth, H / i.naturalHeight), w = i.naturalWidth * r, h = i.naturalHeight * r; cx.drawImage(i, 0, H - h, w, h); const d = DOCK[key] || [.1, .86]; dock = { x: w * d[0], y: H - h + h * d[1], s: h }; } // 왼쪽 아래 기준: 선착장이 늘 보이게
 function draw() {
@@ -279,9 +280,9 @@ function draw() {
   // 모찌
   const mh = dock ? Math.min(dock.s * .3, H * .36, 230) : Math.min(H * .34, 200), mw = mh, mx = dock ? Math.max(0, dock.x - mw * .5) : W * .03, my = (dock ? dock.y + mh * .03 : wy + H * .1) - mh;
   const pm = per === 'night' && mochiPose === 'idle' && s === 'idle' ? 'sleepy' : fever() && mochiPose === 'idle' ? 'fever' : mochiPose;
-  const rodX = mx + mw * .78, rodY = my + mh * .12;
-  cx.strokeStyle = '#c9a26a'; cx.lineWidth = 4; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(mx + mw * .55, my + mh * .55); cx.lineTo(rodX + (s === 'reel' ? -10 : 0), rodY); cx.stroke();
+  const hd = HAND[pm] || HAND.idle, hx = mx + mw * hd[0], hy = my + mh * hd[1], rodX = hx + mw * .35 + (s === 'reel' ? -10 : 0), rodY = hy - mh * .45; // 그림에 낚싯대가 없어 앞발에서 모자 바깥까지 그린다
   if (!drawImg(img('mochi_' + pm), mx, my, mw, mh)) { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(mx + mw / 2, my + mh * .6, mh * .25, 0, 7); cx.fill(); cx.fillStyle = '#d9b45a'; cx.fillRect(mx + mw * .2, my + mh * .3, mw * .6, 8); }
+  cx.strokeStyle = '#c9a26a'; cx.lineWidth = 4; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(hx, hy); cx.lineTo(rodX, rodY); cx.stroke();
   // 찌·줄
   const bx = W * (.38 + castDist * .45), by = wy + H * (.08 + castDist * .1);
   if (s !== 'idle' && s !== 'charge' && s !== 'result' && s !== 'card') {
@@ -398,8 +399,8 @@ $('reqBtn').onclick = openReq; $('dexBtn').onclick = () => openDex(); $('setBtn'
 
 // ───────── 시작 ─────────
 function enterGame() { show('game'); hud(); say('누르기 칸을 꾹 눌러 던져요'); music(fever() ? 'fever' : period() === 'night' ? 'night' : 'day'); }
-$('startBtn').onclick = () => { audioInit(); if (!S.seenIntro) { S.seenIntro = true; save(); playMovie('intro', '', enterGame); } else enterGame(); };
-$('introBtn').onclick = () => { audioInit(); playMovie('intro', '', () => { }); };
+$('startBtn').onclick = () => { audioInit(); if (!S.seenIntro) { S.seenIntro = true; save(); music('night'); playMovie('intro', '', enterGame); } else enterGame(); };
+$('introBtn').onclick = () => { audioInit(); music('night'); playMovie('intro', '', () => music(null)); };
 dailyRequests(); hud();
 requestAnimationFrame(loop);
 // 시험용(자동 시험에서만 씀)
