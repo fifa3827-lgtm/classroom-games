@@ -2,7 +2,7 @@
 // 데굴데굴 밤톨이 — 기획서.md 가 규격. 외부 라이브러리 없음.
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', SKIP = Q.get('skip') === '1', GOD = Q.get('god') === '1';
-const V = '2612200839';
+const V = '2612200852';
 const HAS_VIDEO = false; // video/intro.mp4·ending.mp4 를 넣으면 true
 const W = 540, H = 960, TOP = 80;
 const $ = id => document.getElementById(id);
@@ -73,12 +73,17 @@ const magR = () => 110 + 60 * S.up.mag;
 
 // ---------- 화면 크기 ----------
 const stageEl = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); // 아이폰은 없음
 let scale = 1, ck = 1;
 function resize() {
   scale = Math.min(innerWidth / W, innerHeight / H);
   stageEl.style.transform = `translate(${(innerWidth - W * scale) / 2}px,${(innerHeight - H * scale) / 2}px) scale(${scale})`;
   ck = Math.min(2, scale * (devicePixelRatio || 1));
   cv.width = Math.round(W * ck); cv.height = Math.round(H * ck);
+  // 판 바깥에 자리가 있으면 늘 보이는 전체 화면 단추(자리가 없으면 제목·멈춤 화면의 단추를 씀)
+  const sx = (innerWidth - W * scale) / 2, sy = (innerHeight - H * scale) / 2, fs = $('fs');
+  fs.style.display = FS_OK && (sx >= 60 || sy >= 60) ? '' : 'none';
+  fs.style.top = (sx >= 60 ? 10 : (sy - 48) / 2) + 'px';
 }
 addEventListener('resize', resize);
 resize();
@@ -102,13 +107,20 @@ function syncSoundBtns() {
 function toggleMusic() { S.music = !S.music; save(); syncSoundBtns(); if (S.music) music(curBgm, true); else if (bgmEl) { bgmEl.pause(); bgmEl = null; } }
 function toggleSfx() { S.sfx = !S.sfx; save(); syncSoundBtns(); }
 function toggleFull() {
-  const d = document;
-  if (d.fullscreenElement) { if (d.exitFullscreen) d.exitFullscreen().catch(() => {}); }
-  else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {});
+  const d = document, e = d.documentElement;
+  const r = (d.fullscreenElement || d.webkitFullscreenElement) ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e);
+  if (r && r.catch) r.catch(() => {});
 }
+function syncFull() {
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.querySelectorAll('.b-full').forEach(b => { b.textContent = on ? '전체 화면 끄기' : '전체 화면'; b.classList.toggle('hide', !FS_OK); });
+  $('fs').setAttribute('aria-label', on ? '전체 화면 끄기' : '전체 화면');
+}
+document.addEventListener('fullscreenchange', syncFull); document.addEventListener('webkitfullscreenchange', syncFull);
 document.querySelectorAll('.b-music').forEach(b => b.onclick = toggleMusic);
 document.querySelectorAll('.b-sfx').forEach(b => b.onclick = toggleSfx);
 document.querySelectorAll('.b-full').forEach(b => b.onclick = toggleFull);
+$('fs').onclick = toggleFull; syncFull();
 syncSoundBtns();
 
 // ---------- 1 제목 ----------
