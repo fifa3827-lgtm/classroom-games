@@ -1,6 +1,7 @@
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{background-color:var(--bgc,#2b2756);background-image:radial-gradient(rgba(255,255,255,.22) 4px,transparent 5px),radial-gradient(rgba(255,255,255,.12) 3px,transparent 4px);background-size:36px 36px;background-position:0 0,18px 18px;font-family:"Jua","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-#stage{position:absolute;left:0;top:0;width:540px;height:960px;transform-origin:0 0;overflow:hidden;background:#2b2756}
+#bd{position:fixed;inset:-60px;background:#2b2756 center/cover no-repeat;filter:blur(22px) brightness(.75) saturate(1.1)}
+#stage{position:absolute;left:0;top:0;width:540px;height:960px;transform-origin:0 0;overflow:hidden;background:#2b2756;box-shadow:0 0 40px rgba(0,0,0,.45)}
 #cv{position:absolute;left:0;top:0;width:540px;height:960px;touch-action:none}
 .scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#4a2e1a;font-size:24px}
 .scr.on{display:flex}

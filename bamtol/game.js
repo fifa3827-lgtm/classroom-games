@@ -2,7 +2,7 @@
 // 데굴데굴 밤톨이 — 기획서.md 가 규격. 외부 라이브러리 없음.
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', SKIP = Q.get('skip') === '1', GOD = Q.get('god') === '1';
-const V = '2612200259';
+const V = '2612200839';
 const HAS_VIDEO = false; // video/intro.mp4·ending.mp4 를 넣으면 true
 const W = 540, H = 960, TOP = 80;
 const $ = id => document.getElementById(id);
@@ -89,6 +89,9 @@ function show(name) {
   screen = name;
   document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === 's-' + name));
   if (name !== 'play') document.body.style.setProperty('--bgc', '#2b2756');
+  // 판 바깥 빈 곳: 지금 화면 그림을 흐리게 크게 깔아 화면을 채움
+  const bd = { title: 'title', map: 'map', ending: 'cut_ending' }[name] || (name === 'cut' && cut ? cut.img : G ? 'bg' + G.st.ch : 'title');
+  $('bd').style.backgroundImage = `url(img/${bd}.webp?v=${V})`;
   if (name === 'title' || name === 'map') music('bgm_title');
   if (name === 'ending') music('bgm_ending');
 }
