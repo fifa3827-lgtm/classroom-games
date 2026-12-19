@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>데굴데굴 밤톨이</title>
+<link rel="stylesheet" href="style.css?v=2612200259">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <!-- 1 제목 -->
+  <div id="s-title" class="scr">
+    <div id="setup" class="panel hide">
+      <div class="big">내 고슴도치</div>
+      <label>이름 <input id="in-name" maxlength="6" value="밤톨이" autocomplete="off"></label>
+      <div>가시 끝 색</div>
+      <div id="colors"></div>
+      <div id="setup-warn" class="small hide">새로 시작하면 지난 기록이 지워져요</div>
+      <div class="row"><button id="b-go">출발!</button><button id="b-setup-x" class="sub">닫기</button></div>
+    </div>
+    <h1 class="logo">데굴데굴<br>밤톨이</h1>
+    <button id="b-start">시작</button>
+    <button id="b-cont">이어하기</button>
+    <div class="row"><button class="sub b-full">전체 화면</button><button class="sub b-music">음악 켬</button><button class="sub b-sfx">효과음 켬</button></div>
+  </div>
+
+  <!-- 2 지도 -->
+  <div id="s-map" class="scr">
+    <div id="nodes"></div>
+    <div id="map-top"><span id="map-candy"></span><div id="todo" class="small hide"></div></div>
+    <button id="b-title" class="sub corner-l">제목으로</button>
+    <button id="b-shop" class="corner-r">가게</button>
+    <div id="shop" class="panel hide">
+      <div class="big">가게 <span id="shop-candy"></span></div>
+      <div id="shop-list"></div>
+      <button id="b-shop-x" class="sub">닫기</button>
+    </div>
+  </div>
+
+  <!-- 3 판 -->
+  <div id="s-play" class="scr">
+    <button id="b-pause" class="sub">멈춤</button>
+    <div id="pause" class="panel hide">
+      <div class="big">잠깐 멈춤</div>
+      <button id="b-resume">계속</button>
+      <button id="b-retry">다시 하기</button>
+      <button id="b-tomap">지도로</button>
+      <div class="row"><button class="sub b-music">음악 켬</button><button class="sub b-sfx">효과음 켬</button></div>
+      <button class="sub b-full">전체 화면</button>
+    </div>
+  </div>
+
+  <!-- 4 판 끝 -->
+  <div id="s-result" class="scr">
+    <div class="panel">
+      <div id="r-title" class="big"></div>
+      <div id="r-stars"></div>
+      <div id="r-candy"></div>
+      <div id="r-cheer" class="hide">
+        <div>친구들이 응원해요! 하트 +2로 할까요?</div>
+        <div class="row"><button id="b-cheer-y">예</button><button id="b-cheer-n" class="sub">아니요</button></div>
+      </div>
+      <div id="r-btns" class="row"><button id="b-next">다음 판</button><button id="b-again">다시</button><button id="b-rmap" class="sub">지도</button></div>
+    </div>
+  </div>
+
+  <!-- 5 컷신 -->
+  <div id="s-cut" class="scr">
+    <button id="b-cut-skip" class="sub corner-tr">건너뛰기</button>
+    <div id="sub"></div>
+  </div>
+
+  <!-- 6 엔딩 -->
+  <div id="s-ending" class="scr">
+    <div class="panel">
+      <div id="e-title" class="big"></div>
+      <div id="e-rec"></div>
+      <div class="small">만든 사람: Claude 팀 (AI 기획 대결 우승 안)</div>
+      <button id="b-emap">지도로</button>
+    </div>
+  </div>
+
+  <div id="vbox" class="hide"><video id="vid" playsinline preload="auto"></video><button id="b-vskip" class="sub corner-tr">건너뛰기</button></div>
+</div>
+<script src="stages.js?v=2612200259"></script>
+<script src="script.js?v=2612200259"></script>
+<script src="game.js?v=2612200259"></script>
+</body>
+</html>
