@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>지구를 뚫어라! 땅속 10만 미터</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;
+ font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+ touch-action:none;user-select:none;-webkit-user-select:none;word-break:keep-all;overflow-wrap:anywhere}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font-family:inherit;cursor:pointer}
+.hide{display:none!important}
+
+/* HUD */
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;
+ background:linear-gradient(#000c,#0000);pointer-events:none;font-size:14px;line-height:1.3}
+#hud .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#hud .pill{background:#0009;border:1px solid #fff3;border-radius:10px;padding:3px 8px;white-space:nowrap}
+#depth b{color:#ffd76a}
+#money{color:#ffe27a;font-weight:700}
+.bar{position:relative;width:92px;height:14px;background:#0009;border:1px solid #fff5;border-radius:7px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#4fd16b;transition:width .15s}
+.bar span{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 1px #000}
+#fuelBar i{background:#ffb02e}
+#hpBar i{background:#ff5d6c}
+#shards{display:flex;gap:2px}
+#shards s{width:11px;height:11px;border-radius:50%;background:#333;border:1px solid #777;display:block}
+#goal{margin-top:4px;font-size:13px;color:#e3f1ff;text-shadow:0 1px 2px #000;display:inline-block;background:#000b;border-radius:8px;padding:2px 8px}
+#goal.warn{color:#ff8a8a;font-weight:700}
+#menuBtn{pointer-events:auto;margin-left:auto;background:#0009;color:#fff;border:1px solid #fff5;border-radius:10px;padding:4px 10px;font-size:14px}
+
+/* 조작 */
+#pad{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;
+ grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px}
+#pad button,#tools button{background:#ffffff22;border:2px solid #ffffff55;border-radius:16px;color:#fff;font-size:26px;
+ touch-action:none;backdrop-filter:blur(2px)}
+#pad button.on,#tools button.on{background:#ffd76a88}
+#pad .u{grid-column:2;grid-row:1}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .rr{grid-column:3;grid-row:2}
+#tools{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,58px);gap:6px}
+#tools button{width:58px;height:58px;position:relative;padding:0}
+#tools button[disabled]{opacity:.35}
+.ic{display:inline-block;width:38px;height:38px;background:url(assets/items.png) 0 0/1600% 100% no-repeat;vertical-align:middle}
+#tools b{position:absolute;right:3px;bottom:1px;font-size:13px;text-shadow:0 0 3px #000}
+#baseBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));
+ background:#ffcf3f;color:#3a2500;border:none;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:800;white-space:nowrap;box-shadow:0 4px 0 #a87a00,0 6px 16px #0008}
+@media (min-width:700px){#baseBtn{bottom:40px}}
+@media (hover:hover) and (pointer:fine){#pad{display:none}}
+@media (any-pointer:coarse){#pad{display:grid}}
+@media (min-width:1200px){#hud{font-size:17px}#goal{font-size:16px}.bar{width:130px;height:18px}.bar span{font-size:12px;line-height:17px}}
+
+/* 알림 */
+#toasts{position:fixed;z-index:30;left:50%;top:max(170px,24vh);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:92%}
+.toast{background:#000c;border:1px solid #fff4;border-radius:12px;padding:7px 14px;font-size:15px;animation:tin .25s;text-align:center}
+.toast.big{font-size:18px;border-color:#ffd76a;color:#ffe9a8}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#banner{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
+#banner.show{opacity:1}
+#banner .n{font-size:16px;color:#ffd76a;letter-spacing:4px}
+#banner .t{font-size:40px;font-weight:900;text-shadow:0 3px 12px #000,0 0 30px #ff9}
+#banner .m{font-size:16px;color:#ddd}
+
+/* 판(패널) */
+.scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;z-index:10}
+.box{width:min(680px,96vw);max-height:92vh;background:#1d1a2b;border:2px solid #ffd76a77;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.boxHead{height:110px;background:url(assets/village.jpg) center 70%/cover;position:relative;flex:none}
+.boxHead h2{position:absolute;left:14px;bottom:8px;margin:0;font-size:24px;text-shadow:0 2px 6px #000,0 0 2px #000}
+.boxHead .x{position:absolute;right:10px;top:10px;background:#000a;color:#fff;border:1px solid #fff6;border-radius:10px;padding:6px 12px;font-size:15px}
+.tabs{display:flex;flex:none;overflow-x:auto;background:#141221}
+.tabs button{flex:1;min-width:70px;background:none;border:none;color:#bbb;padding:10px 4px;font-size:15px;border-bottom:3px solid transparent}
+.tabs button.on{color:#ffd76a;border-color:#ffd76a}
+.body{padding:12px 14px 16px;overflow-y:auto;font-size:15px;line-height:1.5}
+.row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:#ffffff0c;margin-bottom:8px}
+.row .em{font-size:28px;width:40px;text-align:center;flex:none}
+.row .tx{flex:1;min-width:0}
+.row .tx small{color:#aaa;display:block}
+.buy{background:#ffcf3f;color:#3a2500;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:15px;white-space:nowrap}
+.buy[disabled]{background:#555;color:#999}
+.btn2{background:#3b3760;color:#fff;border:1px solid #fff3;border-radius:10px;padding:8px 12px;font-size:15px}
+.mus{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mus div{background:#ffffff0c;border-radius:12px;padding:6px 2px;text-align:center;font-size:12px}
+.mus i{display:block;width:60px;height:60px;margin:0 auto 2px;background:url(assets/relics.png) 0 0/1600% 100% no-repeat}
+.mus .no i{filter:brightness(0);opacity:.35}
+.mus .no{color:#777}
+.sell{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sell span{background:#ffffff12;border-radius:8px;padding:2px 8px;font-size:13px}
+.oi{display:inline-block;width:22px;height:22px;background:url(assets/ores.png) 0 0/1600% 100% no-repeat;vertical-align:middle}
+textarea{width:100%;height:70px;background:#0006;color:#fff;border:1px solid #fff3;border-radius:8px;font-size:12px}
+
+#title{background:#000 url(assets/title.jpg) 22% center/cover;flex-direction:column;justify-content:flex-end;padding-bottom:8vh}
+#title h1{margin:0;font-size:clamp(38px,8vw,76px);font-weight:900;color:#ffe066;text-shadow:0 4px 0 #8a4b00,0 8px 24px #000;text-align:center;line-height:1.05}
+#title p{margin:6px 0 20px;font-size:clamp(16px,3vw,22px);text-shadow:0 2px 6px #000;text-align:center}
+#title .bt{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.big{font-size:22px;padding:14px 30px;border-radius:999px;border:none;font-weight:900}
+.big.y{background:#ffcf3f;color:#3a2500;box-shadow:0 5px 0 #a87a00}
+.big.g{background:#ffffffdd;color:#222;box-shadow:0 5px 0 #888}
+#title .how{margin-top:16px;font-size:15px;color:#fff;background:#000a;border-radius:10px;text-align:center;padding:6px 12px;max-width:94vw}
+#title p{background:#0008;border-radius:10px;padding:4px 12px}
+#title .mo{display:none}
+@media (any-pointer:coarse){#title .pc{display:none}#title .mo{display:inline}}
+#ending{background:#000 url(assets/ending.jpg) center/cover;flex-direction:column;justify-content:flex-end;padding-bottom:6vh;text-align:center}
+#ending h1{font-size:clamp(30px,6vw,56px);margin:0;color:#fff2a8;text-shadow:0 3px 14px #000}
+#ending p{margin:8px auto 18px;max-width:640px;font-size:16px;background:#0008;border-radius:12px;padding:10px 14px}
+@media (max-aspect-ratio:1/1){#ending{background-size:contain;background-repeat:no-repeat;background-position:center 12%}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hide">
+ <div class="r">
+  <span class="pill" id="depth">📍 <b>0m</b></span>
+  <span class="pill" id="money">💰 0</span>
+  <span id="shards"></span>
+  <button id="menuBtn">☰ 메뉴</button>
+ </div>
+ <div class="r" style="margin-top:4px">
+  <span>⛽</span><div class="bar" id="fuelBar"><i></i><span></span></div>
+  <span>❤️</span><div class="bar" id="hpBar"><i></i><span></span></div>
+  <span class="pill" id="cargo">📦 0/8</span>
+ </div>
+ <div id="goal"></div>
+</div>
+
+<div id="pad" class="hide">
+ <button class="u" data-k="up">▲</button>
+ <button class="l" data-k="left">◀</button>
+ <button class="d" data-k="down">▼</button>
+ <button class="rr" data-k="right">▶</button>
+</div>
+<div id="tools" class="hide">
+ <button id="tBomb" title="폭탄 (B)"><span class="ic" style="background-position:60% 0"></span><b>0</b></button>
+ <button id="tRecall" title="귀환석 (R)"><span class="ic" style="background-position:66.667% 0"></span><b>0</b></button>
+ <button id="tCan" title="연료통 (F)"><span class="ic" style="background-position:73.333% 0"></span><b>0</b></button>
+ <button id="tKit" title="수리킷 (H)"><span class="ic" style="background-position:80% 0"></span><b>0</b></button>
+</div>
+<button id="baseBtn" class="hide">🏠 기지 들어가기</button>
+<div id="toasts"></div>
+<div id="banner"><div class="n"></div><div class="t"></div><div class="m"></div></div>
+
+<div id="title" class="scr">
+ <h1>지구를 뚫어라!</h1>
+ <p>땅속 10만 미터, 지구의 심장을 다시 뛰게 하라</p>
+ <div class="bt">
+  <button class="big y" id="btnNew">새로 시작</button>
+  <button class="big g hide" id="btnCont">이어하기</button>
+ </div>
+ <div class="how"><span class="pc">방향키·WASD로 파기 · B 폭탄 · R 귀환석 · F 연료통 · H 수리킷 · 스페이스 기지</span><span class="mo">아래 화살표 버튼으로 파고, 오른쪽 버튼으로 도구를 써요</span></div>
+</div>
+
+<div id="panel" class="scr hide">
+ <div class="box">
+  <div class="boxHead"><h2 id="pTitle">🏠 지상 기지</h2><button class="x" id="pClose">내려가기 ▼</button></div>
+  <div class="tabs" id="pTabs">
+   <button data-t="base">기지</button><button data-t="up">강화</button><button data-t="shop">도구</button><button data-t="mus">박물관</button><button data-t="rec">기록</button>
+  </div>
+  <div class="body" id="pBody"></div>
+ </div>
+</div>
+
+<div id="ending" class="scr hide">
+ <h1>지구의 심장이 다시 뛴다!</h1>
+ <p id="endText"></p>
+ <div class="bt" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+  <button class="big y" id="btnEndCont">계속 파기</button>
+  <button class="big g" id="btnEndTitle">제목 화면으로</button>
+ </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+/* ---------- 그림 ---------- */
+const IMG = {};
+const IMG_FILES = {player:'player.png', ores:'ores.png', relics:'relics.png', items:'items.png', tiles:'tiles.png', village:'village.jpg'};
+let imgLeft = Object.keys(IMG_FILES).length;
+for (const k in IMG_FILES) { const im = new Image(); im.onload = im.onerror = () => imgLeft--; im.src = 'assets/' + IMG_FILES[k]; IMG[k] = im; }
+
+/* ---------- 세계 설계 ---------- */
+const W = 40;
+const SX = 20;                                          // 시작 칸(가운데)
+const LR = [60,60,60,60,60,60,60,60,60,40];            // 지층마다 줄 수
+const LSTART = []; let H = 0; for (const n of LR) { LSTART.push(H); H += n; }
+const LM = [0,100,500,1500,3000,7000,15000,30000,60000,90000,100000];
+const LNAME = ['뒷마당','수정 동굴','공룡 지층','지하 바다','고대 왕국','용암 세계','기계 문명','중력 이상 지대','미지의 세계','지구의 심장'];
+const LTINT = [null,'rgba(140,60,220,.10)',null,'rgba(0,110,220,.16)','rgba(255,200,60,.06)','rgba(255,70,0,.13)','rgba(80,140,200,.08)','rgba(170,80,255,.15)','rgba(0,255,120,.08)','rgba(255,110,0,.16)'];
+const DARK = [0,.55,.68,.76,.82,.85,.88,.9,.93,.94];
+const HEAT = [0,0,0,0,0,1,2,2,3,4];
+const layerOf = y => { if (y < 0) return -1; for (let i = 9; i > 0; i--) if (y >= LSTART[i]) return i; return 0; };
+const depthM = y => { if (y < 0) return 0; const L = layerOf(y), lr = y - LSTART[L], n = L === 9 ? LR[9] - 2 : LR[L]; return Math.min(LM[10], Math.round(LM[L] + (lr / n) * (LM[L+1] - LM[L]))); };
+
+// [이름, 값, 처음 지층, 마지막 지층, 흔함]
+const ORES = [['석탄',4,0,1,10],['구리',10,0,2,9],['은',22,0,3,7],['금',50,1,4,6],['루비',110,2,5,5],['에메랄드',160,3,6,5],
+ ['사파이어',230,4,7,4],['자수정',35,1,2,7],['다이아몬드',500,5,9,3],['빛수정',70,1,3,6],['용암석',300,5,6,5],['흑요석',400,5,7,5],
+ ['고대 톱니',700,6,7,4],['중력석',1000,7,8,4],['외계 보석',1600,8,9,3],['무지개 별',3000,8,9,1]];
+const RELICS = ['삼엽충 화석','암모나이트','티렉스 머리뼈','랩터 발톱','물고기 화석','모기 든 호박','진주 조개','해적 보물상자',
+ '황금 가면','룬 석판','보석 왕관','수정 해골','고대 로봇 머리','빛나는 회로 칩','검은 운석','외계 장치'];
+const RELIC_LAYER = [0,1,2,2,3,2,3,0,4,4,4,1,6,6,5,8];
+const SETS = [{name:'🦖 공룡 복원 세트', ids:[0,1,2,3,4,5], eff:'광물 팔 때 +10%'},
+              {name:'👑 보물 세트', ids:[6,7,8,9,10,11], eff:'광물 팔 때 +10%'},
+              {name:'🤖 미래 기술 세트', ids:[12,13,14,15], eff:'연료 20% 덜 씀'}];
+const T = {E:0, D:1, B:2, O:3, R:4, S:5, G:6, K:7, V:8, C:9, HT:10, X:11, ST:12};
+const HEART_X = SX, HEART_Y = LSTART[9] + LR[9] - 2;   // 맨 아래 = 100,000m
+
+/* ---------- 강화 ---------- */
+const geo = l => Math.round(100 * Math.pow(2.4, l - 1));
+const UP = {
+ drill:{em:'⛏️', name:'드릴', max:10, cost:l => [0,0,300,1200,4000,12000,30000,70000,160000,260000,600000][l],
+        eff:l => l < 2 ? '1단계: 뒷마당만 파낼 수 있음' : `${l}단계: ${LNAME[l-2]} 아래 경계층을 뚫고 「${LNAME[l-1]}」까지`},
+ fuel: {em:'⛽', name:'연료통', max:9, cost:geo, eff:l => `연료 ${fuelMax(l)}`},
+ cargo:{em:'📦', name:'짐칸', max:9, cost:geo, eff:l => `광물 ${cargoMax(l)}개 싣기`},
+ hull: {em:'🛡️', name:'선체', max:9, cost:geo, eff:l => `튼튼함 ${hullMax(l)}`},
+ cool: {em:'❄️', name:'냉각기', max:4, cost:l => [0,20000,60000,100000,300000][l], eff:l => `열 ${l}단계까지 버팀 (용암 세계 아래에 필요)`},
+ light:{em:'🔦', name:'조명', max:6, cost:l => [0,300,1500,6000,20000,60000,150000][l], eff:l => `${3+l}칸 앞까지 보임`},
+};
+const fuelMax = l => 80 + l * 50, cargoMax = l => 8 + l * 6, hullMax = l => 50 + l * 35;
+const ITEMS = {
+ bomb:  {ic:9,  name:'폭탄', desc:'둘레 2칸을 한꺼번에 부숨 (경계층은 못 부숨)', base:50},
+ recall:{ic:10, name:'귀환석', desc:'어디서든 바로 기지로', base:40},
+ can:   {ic:11, name:'연료통', desc:'연료 절반 채우기', base:30},
+ kit:   {ic:12, name:'수리킷', desc:'선체 절반 고치기', base:30},
+};
+
+/* ---------- 상태 ---------- */
+let S = null;                       // 저장되는 상태
+let tp = new Uint8Array(W * H), sb = new Uint8Array(W * H), orig = null;
+const idx = (x, y) => y * W + x;
+const SAVE_KEY = 'dig100k_save_v2';
+
+function newState() {
+ return {seed:(Math.random() * 1e9) | 0, money:0,
+  lv:{drill:1, fuel:0, cargo:0, hull:0, cool:0, light:0},
+  items:{bomb:0, recall:1, can:0, kit:0},
+  cargo:Array(16).fill(0), fuel:fuelMax(0), hp:hullMax(0), x:SX, y:-1,
+  relics:Array(16).fill(0), shards:Array(9).fill(0), visited:Array(10).fill(0),
+  maxDepth:0, deepL:0, firstChest:1, ended:0,
+  stats:{dug:0, earned:0, time:0, trips:0, rescues:0}, dug:'', regrow:[]};
+}
+
+function mulberry32(a) { return function() { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pickOre(L, rnd) {
+ let tot = 0; const c = [];
+ ORES.forEach((o, i) => { if (L >= o[2] && L <= o[3]) { c.push(i); tot += o[4]; } });
+ let r = rnd() * tot;
+ for (const i of c) { r -= ORES[i][4]; if (r <= 0) return i; }
+ return c[c.length - 1];
+}
+function inLayerBody(x, y) { // 경계층·기반암이 아닌 곳인지
+ if (x < 0 || x >= W || y < 0 || y >= H - 1) return false;
+ const L = layerOf(y); return L === 9 || y - LSTART[L] < LR[L] - 2;
+}
+function gen(seed) {
+ const rnd = mulberry32(seed);
+ tp.fill(T.D); sb.fill(0);
+ for (let y = 0; y < H; y++) {
+  const L = layerOf(y), lr = y - LSTART[L];
+  for (let x = 0; x < W; x++) {
+   let t = T.D, s = 0;
+   if (y === H - 1) t = T.X;
+   else if (L < 9 && lr >= LR[L] - 2) t = T.B;
+   else {
+    const r = rnd(); let c = .12 + .018 * L;
+    if (r < c) { t = T.O; s = pickOre(L, rnd); }
+    else if (L >= 2 && r < (c += .022)) t = T.G;
+    else if (L >= 1 && r < (c += .025)) t = T.K;
+    else if (L >= 5 && r < (c += .02)) t = T.V;
+    else if (r < (c += .007)) t = T.C;
+   }
+   tp[idx(x, y)] = t; sb[idx(x, y)] = s;
+  }
+ }
+ const blob = (cx, cy, rad, t) => {
+  for (let y = cy - rad; y <= cy + rad; y++) for (let x = cx - rad; x <= cx + rad; x++)
+   if (inLayerBody(x, y) && (x - cx) ** 2 + (y - cy) ** 2 <= rad * rad + 1) { tp[idx(x, y)] = t; sb[idx(x, y)] = 0; }
+ };
+ for (let L = 0; L < 10; L++) {
+  const y0 = LSTART[L];
+  for (let k = 0; k < 3 + L % 3; k++) blob(1 + (rnd() * (W - 2)) | 0, y0 + 5 + ((rnd() * (LR[L] - 10)) | 0), 1 + (rnd() * 1.6 | 0), T.E);     // 동굴
+  if (L >= 5) for (let k = 0; k < 5; k++) blob(1 + (rnd() * (W - 2)) | 0, y0 + 4 + ((rnd() * (LR[L] - 9)) | 0), 1, T.V);     // 용암 웅덩이
+ }
+ // 에너지 조각 방
+ for (let L = 0; L < 9; L++) {
+  const x = 2 + (rnd() * (W - 4)) | 0, y = LSTART[L] + 40 + ((rnd() * 12) | 0);
+  blob(x, y, 1, T.E); tp[idx(x, y)] = T.S; sb[idx(x, y)] = L;
+ }
+ // 지구의 심장 방
+ for (let y = HEART_Y - 3; y <= HEART_Y; y++) for (let x = HEART_X - 3; x <= HEART_X + 3; x++) tp[idx(x, y)] = T.E;
+ tp[idx(HEART_X, HEART_Y)] = T.HT;
+ for (let x = HEART_X - 3; x <= HEART_X + 3; x++) tp[idx(x, HEART_Y + 1)] = T.X;   // 심장 방 바닥
+ // 승강기 정류장(왼쪽 끝, 지층 맨 위)
+ for (let L = 1; L < 10; L++) { tp[idx(0, LSTART[L])] = T.ST; tp[idx(0, LSTART[L] + 1)] = T.D; }
+ // 처음 30초: 시작점 둘레에 반짝이는 것들
+ const put = (x, y, t, s) => { tp[idx(x, y)] = t; sb[idx(x, y)] = s; };
+ for (let y = 0; y < 8; y++) for (let x = SX - 3; x < SX + 5; x++) if (tp[idx(x, y)] !== T.O) put(x, y, T.D, 0);
+ put(SX, 1, T.O, 2); put(SX + 1, 2, T.O, 3); put(SX, 3, T.C, 0); put(SX - 1, 4, T.O, 2); put(SX, 5, T.O, 3); put(SX + 1, 6, T.O, 2); put(SX - 1, 2, T.O, 1);
+ // 유물: 다른 특별 칸을 덮지 않게 맨 마지막에 놓음
+ const okCell = (x, y) => [T.D, T.O, T.G, T.K, T.C].includes(tp[idx(x, y)]);
+ RELIC_LAYER.forEach((L, id) => {
+  let x, y, n = 0;
+  if (id === 0) { x = SX + 3; y = 8; }
+  else do { x = 1 + (rnd() * (W - 2)) | 0; y = LSTART[L] + 5 + ((rnd() * (LR[L] - 9)) | 0); } while (!okCell(x, y) && ++n < 200);
+  put(x, y, T.R, id);
+ });
+ orig = tp.slice();
+}
+function encDug() {
+ const b = new Uint8Array(Math.ceil(W * H / 8));
+ for (let i = 0; i < W * H; i++) if (tp[i] === T.E && orig[i] !== T.E) b[i >> 3] |= 1 << (i & 7);
+ let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+ return btoa(s);
+}
+function decDug(str) {
+ if (!str) return;
+ const s = atob(str);
+ for (let i = 0; i < W * H; i++) if ((s.charCodeAt(i >> 3) >> (i & 7)) & 1) tp[i] = T.E;
+}
+function saveGame() {
+ if (!S) return;
+ S.x = P.x; S.y = P.y; S.dug = encDug();
+ S.regrow = S.regrow.filter(([i]) => tp[i] === T.O);   // 캐 간 새 광맥은 빼기
+ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+function loadState(obj) {
+ const base = newState();
+ S = Object.assign(base, obj);
+ for (const k of ['lv','items','stats']) S[k] = Object.assign(newState()[k], obj[k] || {});
+ gen(S.seed);
+ for (const [i, o] of S.regrow || []) if (tp[i] === T.D) { tp[i] = T.O; sb[i] = o; }
+ decDug(S.dug);
+ P.x = S.x; P.y = S.y; P.rx = P.x; P.ry = P.y; P.act = null;
+}
+
+/* ---------- 플레이어 ---------- */
+const P = {x:SX, y:-1, rx:SX, ry:-1, act:null, face:0, shake:0, prevY:-1};
+const held = {up:0, down:0, left:0, right:0};
+let paused = true, mode = 'title';
+let lastLayer = -1, atBaseShown = false;
+
+const tier = () => S.lv.drill;
+const lightR = () => 3 + S.lv.light;
+const cargoTotal = () => S.cargo.reduce((a, b) => a + b, 0);
+const setDone = i => SETS[i].ids.every(id => S.relics[id]);
+const sellMul = () => 1 + .03 * S.relics.reduce((a, b) => a + b, 0) + (setDone(0) ? .1 : 0) + (setDone(1) ? .1 : 0);
+const fuelMul = () => setDone(2) ? .8 : 1;
+const cell = (x, y) => (x < 0 || x >= W || y >= H) ? T.X : (y < 0 ? T.E : tp[idx(x, y)]);
+const passable = (x, y) => { if (x < 0 || x >= W || y >= H) return false; if (y < -1) return false; const t = cell(x, y); return t === T.E || t === T.ST; };
+const itemPrice = k => Math.round(ITEMS[k].base * Math.pow(1 + S.deepL, 2));
+
+function useFuel(n) {
+ S.fuel -= n * fuelMul();
+ if (S.fuel <= 0) { S.fuel = 0; rescue('연료가 바닥났어요!'); }
+}
+function hurt(n, why) {
+ S.hp -= n; P.shake = .3; snd('hurt');
+ if (why) toast(why);
+ if (S.hp <= 0) { S.hp = 0; rescue('선체가 부서졌어요!'); }
+}
+function rescue(why) {
+ const lost = cargoTotal();
+ S.cargo.fill(0); S.stats.rescues++;
+ toast(`🚁 ${why} 구조 로봇이 기지로 데려왔어요.` + (lost ? ` (광물 ${lost}개를 떨어뜨렸어요)` : ''), true);
+ teleport(SX, -1);
+}
+function teleport(x, y) {
+ P.prevY = P.y; P.x = x; P.y = y; P.rx = x; P.ry = y; P.act = null;
+ onEnter();
+}
+
+/* ---------- 입력 처리와 움직임 ---------- */
+const DIRS = {up:[0,-1], down:[0,1], left:[-1,0], right:[1,0]};
+function startMove(nx, ny, dur) { P.act = {type:'move', fx:P.x, fy:P.y, tx:nx, ty:ny, t:0, dur}; }
+function tryDig(nx, ny) {
+ const t = cell(nx, ny), L = layerOf(ny);
+ if (ny < 0) return;
+ if (t === T.X) return toast('🪨 기반암이에요. 뚫을 수 없어요.');
+ if (t === T.V) { const now = Date.now(); if (now - lastLava > 1200) { lastLava = now; hurt(10 + L * 3, '🔥 앗 뜨거! 용암은 돌아가요.'); } return; }
+ if (t === T.B && tier() < L + 2) return toast(`⛔ 단단한 경계층! 드릴 ${L + 2}단계가 필요해요.`);
+ if (t === T.K && tier() < L + 3) return toast('🪨 바위가 너무 단단해요! 💣 폭탄을 쓰거나 드릴을 올려요.');
+ if (t === T.HT) return touchHeart();
+ if (t === T.E || t === T.ST) { startMove(nx, ny, .12); return; }
+ let dur = .3 * (1 + L * .45) / (1 + (tier() - 1) * .55);
+ if (t === T.B) dur *= 1.7;
+ if (t === T.K) dur *= 2.5;
+ if (ny < P.y) dur *= 1.4;
+ P.act = {type:'dig', tx:nx, ty:ny, t:0, dur};
+ if (Date.now() - lastDigSnd > 90) { snd('dig'); lastDigSnd = Date.now(); }
+}
+let lastDigSnd = 0, lastLava = 0;
+function finishDig(x, y) {
+ const i = idx(x, y), t = tp[i], s = sb[i], L = layerOf(y);
+ tp[i] = T.E; S.stats.dug++;
+ useFuel(.4);
+ burst(x, y, L, 8);
+ if (t === T.O) collectOre(s, x, y);
+ else if (t === T.R) foundRelic(s, x, y);
+ else if (t === T.S) foundShard(s, x, y);
+ else if (t === T.C) openChest(x, y, L);
+ else if (t === T.G) { gasPuff(x, y); hurt(8 + L * 5, '☁️ 독가스 주머니가 터졌어요!'); }
+}
+function collectOre(s, x, y) {
+ if (cargoTotal() >= cargoMax(S.lv.cargo)) { toast('📦 짐칸이 꽉 찼어요! 광물을 놓쳤어요. 기지로 올라가 팔아요.'); return; }
+ S.cargo[s]++; snd('ore', s);
+ floatText(x, y, `+${ORES[s][0]}`, '#ffe27a');
+}
+function foundRelic(id, x, y) {
+ if (S.relics[id]) return;
+ S.relics[id] = 1;
+ const L = RELIC_LAYER[id], prize = Math.round(100 * Math.pow(1.9, L));
+ S.money += prize; S.stats.earned += prize;
+ snd('relic');
+ toast(`🏛️ 새 유물! 「${RELICS[id]}」 → 박물관 (+💰${fmt(prize)})`, true);
+ SETS.forEach((st, k) => { if (st.ids.includes(id) && setDone(k)) toast(`🎉 ${st.name} 완성! ${st.eff}`, true); });
+ floatText(x, y, RELICS[id], '#9fe7ff');
+ saveGame();
+}
+function foundShard(L, x, y) {
+ if (S.shards[L]) return;
+ S.shards[L] = 1;
+ const prize = Math.round(200 * Math.pow(1.9, L));
+ S.money += prize; S.stats.earned += prize;
+ snd('shard');
+ const n = S.shards.reduce((a, b) => a + b, 0);
+ toast(`💎 에너지 조각 ${n}/9! (+💰${fmt(prize)}) 기지 승강기로 ${L + 1}지층 「${LNAME[L + 1]}」까지 바로 갈 수 있어요.`, true);
+ for (let k = 0; k < 30; k++) particles.push({x:(x + .5) * TS, y:(y + .5) * TS, vx:(Math.random() - .5) * 300, vy:(Math.random() - .5) * 300, life:1, c:'#fff6a0', s:4});
+ saveGame();
+}
+function openChest(x, y, L) {
+ snd('ore', 3);
+ if (S.firstChest) { S.firstChest = 0; S.items.bomb++; S.money += 30; S.stats.earned += 30; toast('🎁 보물상자! 💣 폭탄 1개와 💰30을 얻었어요. 폭탄으로 둘레를 한꺼번에 부숴 봐요!', true); return; }
+ const r = Math.random();
+ if (r < .55) { const m = Math.round((40 + Math.random() * 60) * Math.pow(1.9, L)); S.money += m; S.stats.earned += m; toast(`🎁 보물상자! 💰${fmt(m)}`); floatText(x, y, `+💰${fmt(m)}`, '#ffe27a'); }
+ else { const k = ['bomb','recall','can','kit'][(Math.random() * 4) | 0]; S.items[k]++; toast(`🎁 보물상자! ${ITEMS[k].name} 1개`); }
+}
+function touchHeart() {
+ const n = S.shards.reduce((a, b) => a + b, 0);
+ if (S.ended) return toast('💛 지구의 심장이 힘차게 뛰고 있어요.');
+ if (n < 9) return toast(`💛 지구의 심장이 희미하게 뛰어요… 에너지 조각이 ${9 - n}개 모자라요.`);
+ S.ended = 1; snd('shard'); saveGame();
+ showEnding();
+}
+
+function onEnter() {
+ const L = layerOf(P.y);
+ if (P.y >= 0) {
+  const d = depthM(P.y);
+  if (d > S.maxDepth) S.maxDepth = d;
+  if (L > S.deepL) S.deepL = L;
+  if (!S.visited[L]) { S.visited[L] = 1; banner(L); snd('shard'); saveGame(); }
+ }
+ // 위에서 땅 밖으로 나오면 기지
+ if (P.y === -1 && P.prevY >= 0) arriveBase();
+ lastLayer = L;
+}
+function update(dt) {
+ if (paused) return;
+ S.stats.time += dt;
+ const L = layerOf(P.y);
+ if (P.y >= 0) {
+  useFuel(.03 * dt);
+  const over = HEAT[L] - S.lv.cool;
+  if (over > 0) { heatAcc += dt; if (heatAcc > 1) { heatAcc = 0; hurt(4 * over); } }
+ }
+ if (P.shake > 0) P.shake -= dt;
+ const a = P.act;
+ if (a) {
+  a.t += dt;
+  const k = Math.min(1, a.t / a.dur);
+  if (a.type === 'move') {
+   P.rx = a.fx + (a.tx - a.fx) * k; P.ry = a.fy + (a.ty - a.fy) * k;
+   if (k >= 1) { P.prevY = P.y; P.x = a.tx; P.y = a.ty; P.act = null; onEnter(); }
+  } else if (a.type === 'dig') {
+   if (Math.random() < dt * 25) burst(a.tx, a.ty, layerOf(a.ty), 1);
+   if (k >= 1) { P.act = null; const ox = P.x, oy = P.y; finishDig(a.tx, a.ty); if (!P.act && P.x === ox && P.y === oy && passable(a.tx, a.ty)) startMove(a.tx, a.ty, .1); }
+  }
+  return;
+ }
+ if (P.y === -1 && held.down) { if (passable(P.x, 0)) startMove(P.x, 0, .1); else tryDig(P.x, 0); return; }
+ const grav = L === 7 ? .24 : .085;
+ const air = P.y >= 0 && passable(P.x, P.y + 1);
+ // 옆으로
+ for (const d of ['left','right']) if (held[d]) {
+  const nx = P.x + DIRS[d][0];
+  P.face = d === 'left' ? -1 : 1;
+  if (passable(nx, P.y)) { startMove(nx, P.y, P.y < 0 ? .1 : .12); useFuel(.12); return; }
+  if (!air && P.y >= 0) { tryDig(nx, P.y); return; }
+  if (P.y < 0) return;
+ }
+ if (held.up) {
+  P.face = 0;
+  if (P.y >= 0 && passable(P.x, P.y - 1)) { startMove(P.x, P.y - 1, .13); useFuel(L === 7 ? .15 : .35); return; }
+  if (P.y >= 1) { tryDig(P.x, P.y - 1); return; }   // 위로 파기
+  if (air) { useFuel(.2 * dt); return; }   // 제자리 뜨기
+ }
+ if (air) { startMove(P.x, P.y + 1, grav); return; }
+ if (held.down) { P.face = 0; tryDig(P.x, P.y + 1); return; }
+}
+let heatAcc = 0;
+
+/* ---------- 기지 ---------- */
+let lastSale = null;
+function arriveBase() {
+ S.stats.trips++;
+ regrowOres();
+ const mul = sellMul(); let sum = 0; const list = [];
+ S.cargo.forEach((n, i) => { if (n) { const v = Math.round(n * ORES[i][1] * mul); sum += v; list.push([i, n, v]); } });
+ S.cargo.fill(0);
+ S.money += sum; S.stats.earned += sum;
+ S.fuel = fuelMax(S.lv.fuel); S.hp = hullMax(S.lv.hull);
+ lastSale = {list, sum, mul};
+ if (sum) snd('sell');
+ saveGame();
+ openPanel('base');
+}
+
+// 광물은 한 번 캐면 끝이라 돈이 모자라 막힐 수 있음 → 기지에 다녀올 때마다 가 본 지층의 빈 흙(안 판 곳)에 새 광맥이 생김
+function regrowOres() {
+ let n = 0;
+ for (let k = 0; k < 400 && n < 14; k++) {
+  const L = Math.max(0, S.deepL - ((Math.random() * Math.random() * (S.deepL + 1)) | 0));   // 깊은 지층 쪽이 더 자주
+  const x = (Math.random() * W) | 0, y = LSTART[L] + 3 + ((Math.random() * (LR[L] - 6)) | 0), i = idx(x, y);
+  if (tp[i] !== T.D || Math.abs(x - P.x) + Math.abs(y - P.y) < 3) continue;
+  const o = pickOre(L, Math.random);
+  tp[i] = T.O; sb[i] = o; S.regrow.push([i, o]); n++;
+ }
+ if (n && S.stats.trips % 5 === 0) toast('🌱 땅속 여기저기에 새 광맥이 생겼어요!');
+}
+
+/* ---------- 도구 ---------- */
+function useItem(k) {
+ if (paused || !S.items[k]) return;
+ if (k === 'bomb') {
+  if (P.y < 0) return toast('💣 땅속에서 써요.');
+  S.items.bomb--; snd('boom'); P.shake = .4;
+  for (let y = P.y - 2; y <= P.y + 2; y++) for (let x = P.x - 2; x <= P.x + 2; x++) {
+   if (x < 0 || x >= W || y < 0 || y >= H) continue;
+   if (Math.abs(x - P.x) + Math.abs(y - P.y) > 3) continue;
+   const t = tp[idx(x, y)];
+   if (t === T.E || t === T.ST || t === T.B || t === T.X || t === T.V || t === T.HT) continue;
+   if (t === T.G) { tp[idx(x, y)] = T.E; gasPuff(x, y); continue; }
+   finishDigQuiet(x, y);
+  }
+  for (let k2 = 0; k2 < 40; k2++) particles.push({x:(P.x + .5) * TS, y:(P.y + .5) * TS, vx:(Math.random() - .5) * 600, vy:(Math.random() - .5) * 600, life:.7, c:Math.random() < .5 ? '#ffb02e' : '#ff5a2e', s:6});
+ }
+ if (k === 'recall') { if (P.y < 0) return toast('🌀 이미 지상이에요.'); S.items.recall--; snd('shard'); P.prevY = P.y; teleport(SX, -1); if (mode === 'play') {} }
+ if (k === 'can') { if (S.fuel >= fuelMax(S.lv.fuel)) return toast('⛽ 연료가 가득해요.'); S.items.can--; S.fuel = Math.min(fuelMax(S.lv.fuel), S.fuel + fuelMax(S.lv.fuel) / 2); snd('up'); }
+ if (k === 'kit') { if (S.hp >= hullMax(S.lv.hull)) return toast('🔧 선체가 멀쩡해요.'); S.items.kit--; S.hp = Math.min(hullMax(S.lv.hull), S.hp + hullMax(S.lv.hull) / 2); snd('up'); }
+ updHUD();
+}
+function finishDigQuiet(x, y) { // 폭탄용: 시간·연료 없이 파고 줍기
+ const i = idx(x, y), t = tp[i], s = sb[i], L = layerOf(y);
+ tp[i] = T.E; S.stats.dug++; burst(x, y, L, 4);
+ if (t === T.O) collectOre(s, x, y);
+ else if (t === T.R) foundRelic(s, x, y);
+ else if (t === T.S) foundShard(s, x, y);
+ else if (t === T.C) openChest(x, y, L);
+}
+
+/* ---------- 효과 ---------- */
+let TS = 48;
+const particles = [], floats = [];
+const LCOL = ['#8a5a32','#7a4bb0','#c8a46a','#2e7a78','#b8862e','#3a2a26','#56606e','#7a4ac0','#2a5a3a','#c8441e'];
+function burst(x, y, L, n) {
+ for (let k = 0; k < n; k++) particles.push({x:(x + .5) * TS, y:(y + .5) * TS, vx:(Math.random() - .5) * 220, vy:-Math.random() * 200, life:.6, c:LCOL[Math.max(0, L)], s:3 + Math.random() * 3, g:1});
+}
+function gasPuff(x, y) { for (let k = 0; k < 20; k++) particles.push({x:(x + .5) * TS, y:(y + .5) * TS, vx:(Math.random() - .5) * 120, vy:(Math.random() - .5) * 120, life:1.2, c:'rgba(120,230,90,.6)', s:10}); }
+function floatText(x, y, text, c) { floats.push({x:(x + .5) * TS, y:y * TS, text, c, life:1.3}); }
+
+/* ---------- 그리기 ---------- */
+const cam = {x:0, y:0};
+let VW = 0, VH = 0, DPR = 1;
+function resize() {
+ DPR = Math.min(2, window.devicePixelRatio || 1);
+ VW = innerWidth; VH = innerHeight;
+ cv.width = VW * DPR; cv.height = VH * DPR;
+ const oldTS = TS;
+ TS = Math.max(40, Math.min(64, Math.round(Math.min(VW / 8.5, VH / 11))));
+ const r = TS / oldTS; for (const p of particles) { p.x *= r; p.y *= r; } for (const f of floats) { f.x *= r; f.y *= r; }
+}
+addEventListener('resize', resize);
+const hash = (x, y) => { let h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return (h ^ (h >> 16)) >>> 0; };
+function drawTile(L, x, y, px, py) {
+ const h = hash(x, y), off = (h & 3) * 8, offy = ((h >> 2) & 3) * 8;
+ ctx.drawImage(IMG.tiles, L * 96 + off, offy, 72, 72, px, py, TS + .5, TS + .5);
+}
+function drawIcon(img, i, px, py, size, alpha) {
+ if (alpha !== undefined) ctx.globalAlpha = alpha;
+ ctx.drawImage(img, i * 128, 0, 128, 128, px + (TS - size) / 2, py + (TS - size) / 2, size, size);
+ ctx.globalAlpha = 1;
+}
+let time = 0;
+function draw() {
+ ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+ const worldW = W * TS;
+ const tx = P.rx * TS + TS / 2 - VW / 2, ty = P.ry * TS + TS / 2 - VH * (P.y < 0 ? .62 : .48);
+ cam.x = worldW > VW ? Math.max(0, Math.min(worldW - VW, tx)) : (worldW - VW) / 2;
+ cam.y += (ty - cam.y) * .25; if (Math.abs(ty - cam.y) > VH) cam.y = ty;
+ const sh = P.shake > 0 ? (Math.random() - .5) * 6 : 0;
+ // 하늘
+ const sky = ctx.createLinearGradient(0, 0, 0, VH);
+ sky.addColorStop(0, '#5fb6ff'); sky.addColorStop(1, '#cfeaff');
+ ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+ ctx.save();
+ ctx.translate(-cam.x + sh, -cam.y + sh);
+ // 지상 마을
+ if (cam.y < TS * 2) {
+  const vw = Math.max(VW, 26 * TS), vh = vw * 900 / 1600, vx = worldW / 2 - vw / 2;
+  ctx.drawImage(IMG.village, vx, -vh * .91, vw, vh);
+  for (const sgn of [-1, 1]) { // 좌우는 거울로 이어 붙임
+   ctx.save(); ctx.translate(vx + (sgn < 0 ? 0 : 2 * vw), 0); ctx.scale(-1, 1);
+   ctx.drawImage(IMG.village, 0, -vh * .91, vw, vh); ctx.restore();
+  }
+ }
+ const x0 = Math.floor(cam.x / TS) - 1, x1 = Math.ceil((cam.x + VW) / TS) + 1;
+ const y0 = Math.max(0, Math.floor(cam.y / TS) - 1), y1 = Math.min(H - 1, Math.ceil((cam.y + VH) / TS) + 1);
+ // 세계 바깥 벽
+ if (y1 >= y0 && (x0 < 0 || x1 >= W)) { ctx.fillStyle = '#120c08'; ctx.fillRect(x0 * TS, y0 * TS, (0 - x0) * TS, (y1 - y0 + 1) * TS); ctx.fillRect(W * TS, y0 * TS, (x1 - W + 1) * TS, (y1 - y0 + 1) * TS); }
+ const near = lightR();
+ for (let y = y0; y <= y1; y++) {
+  const L = layerOf(y);
+  for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) {
+   const t = tp[idx(x, y)], s = sb[idx(x, y)], px = x * TS, py = y * TS;
+   if (t === T.E || t === T.ST || t === T.HT || t === T.S) {
+    drawTile(L, x, y, px, py); ctx.fillStyle = 'rgba(0,0,0,.66)'; ctx.fillRect(px, py, TS + .5, TS + .5);
+    if (t === T.ST) { // 승강기
+     ctx.fillStyle = '#ffcf3f'; ctx.fillRect(px + 4, py + TS - 8, TS - 8, 6);
+     ctx.fillStyle = '#ffcf3f88'; ctx.fillRect(px + TS / 2 - 2, py - TS * .2, 4, TS * .85);
+     ctx.font = `${TS * .38}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🛗', px + TS / 2, py + TS * .55);
+    }
+    if (t === T.S) {
+     const p = 1 + Math.sin(time * 4) * .08;
+     ctx.save(); ctx.shadowColor = '#fff6a0'; ctx.shadowBlur = 20;
+     drawIcon(IMG.items, s, px, py, TS * .95 * p); ctx.restore();
+    }
+    continue;
+   }
+   if (t === T.X) { ctx.fillStyle = '#1a1414'; ctx.fillRect(px, py, TS + .5, TS + .5); ctx.fillStyle = '#2a2222'; ctx.fillRect(px + 3, py + 3, TS - 6, TS - 6); continue; }
+   if (t === T.V) {
+    drawTile(5, x, y, px, py);
+    ctx.fillStyle = `rgba(255,${110 + Math.sin(time * 3 + x + y) * 40 | 0},0,.55)`; ctx.fillRect(px, py, TS + .5, TS + .5);
+    continue;
+   }
+   drawTile(L, x, y, px, py);
+   if (t === T.B) {
+    ctx.fillStyle = 'rgba(15,8,0,.55)'; ctx.fillRect(px, py, TS + .5, TS + .5);
+    if (y === LSTART[L] + LR[L] - 2) { // 경계 표시
+     for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? '#222' : '#ffcf3f'; ctx.fillRect(px + k * TS / 4, py, TS / 4 + .5, 5); }
+    }
+   }
+   else if (t === T.O) drawIcon(IMG.ores, s, px, py, TS * .78);
+   else if (t === T.R) { drawIcon(IMG.relics, s, px, py, TS * .82); sparkle(px, py, x, y); }
+   else if (t === T.K) drawIcon(IMG.items, 14, px, py, TS * .95);
+   else if (t === T.C) { drawIcon(IMG.items, 13, px, py, TS * .8); sparkle(px, py, x, y); }
+   else if (t === T.G && Math.abs(x - P.x) + Math.abs(y - P.y) <= 2 + (S.lv.light >> 1)) drawIcon(IMG.items, 15, px, py, TS * .6, .45);
+  }
+ }
+ // 지구의 심장
+ if (HEART_Y >= y0 - 3 && HEART_Y <= y1 + 3) {
+  const hx = (HEART_X + .5) * TS, hy = (HEART_Y + .5) * TS, beat = 1 + Math.sin(time * (S.ended ? 6 : 2)) * (S.ended ? .1 : .04);
+  const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, TS * 3 * beat);
+  g.addColorStop(0, S.ended ? '#fff8c8' : '#ffd27a'); g.addColorStop(.35, S.ended ? '#ffb02ecc' : '#c8601e99'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(hx - TS * 3.2, hy - TS * 3.2, TS * 6.4, TS * 6.4);
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(beat, beat);
+  ctx.drawImage(IMG.items, 8 * 128, 0, 128, 128, -TS, -TS, TS * 2, TS * 2);
+  if (S.ended) S.shards.forEach((_, i) => { const an = time + i * Math.PI * 2 / 9; ctx.drawImage(IMG.items, i * 128, 0, 128, 128, Math.cos(an) * TS * 1.9 - TS * .3, Math.sin(an) * TS * 1.9 - TS * .3, TS * .6, TS * .6); });
+  ctx.restore();
+ }
+ // 파는 중 금
+ if (P.act && P.act.type === 'dig') {
+  const a = P.act, k = Math.min(1, a.t / a.dur), px = a.tx * TS, py = a.ty * TS;
+  ctx.strokeStyle = `rgba(0,0,0,${.3 + k * .5})`; ctx.lineWidth = 2; ctx.beginPath();
+  const n = 2 + (k * 5 | 0);
+  for (let i = 0; i < n; i++) { const h = hash(a.tx * 7 + i, a.ty); ctx.moveTo(px + TS / 2, py + TS / 2); ctx.lineTo(px + (h % 100) / 100 * TS, py + ((h >> 8) % 100) / 100 * TS); }
+  ctx.stroke();
+ }
+ // 플레이어
+ drawPlayer();
+ // 조각
+ for (const p of particles) { ctx.fillStyle = p.c; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+ ctx.restore();
+ // 어둠
+ const L = layerOf(P.y);
+ if (L >= 0) {
+  if (LTINT[L]) { ctx.fillStyle = LTINT[L]; ctx.fillRect(0, 0, VW, VH); }
+  const d = L === 0 ? Math.min(.45, Math.max(0, (P.y - 6) / 60)) : DARK[L];
+  if (d > 0) {
+   const cx = P.rx * TS + TS / 2 - cam.x, cy = P.ry * TS + TS / 2 - cam.y, R = lightR() * TS;
+   const g = ctx.createRadialGradient(cx, cy, TS * .8, cx, cy, R);
+   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.6, `rgba(0,0,0,${d * .35})`); g.addColorStop(1, `rgba(0,0,0,${d})`);
+   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  }
+  if (HEAT[L] > S.lv.cool) { ctx.fillStyle = `rgba(255,40,0,${.12 + Math.sin(time * 6) * .06})`; ctx.fillRect(0, 0, VW, VH); }
+ }
+ // 글자
+ ctx.save(); ctx.translate(-cam.x, -cam.y);
+ ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(TS * .32)}px sans-serif`;
+ for (const f of floats) { ctx.globalAlpha = Math.min(1, f.life); ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.text, f.x, f.y); }
+ ctx.globalAlpha = 1; ctx.restore();
+ // 조각 나침반
+ if (L >= 0 && L < 9 && !S.shards[L]) drawCompass(L);
+}
+function sparkle(px, py, x, y) {
+ const k = (time * 1.5 + hash(x, y) % 10 / 10) % 1;
+ if (k > .5) return;
+ const a = Math.sin(k * Math.PI * 2);
+ ctx.fillStyle = `rgba(255,255,255,${a})`;
+ const sx = px + TS * .75, sy = py + TS * .22, r = TS * .12 * a;
+ ctx.beginPath(); ctx.moveTo(sx, sy - r * 2); ctx.lineTo(sx + r * .4, sy); ctx.lineTo(sx, sy + r * 2); ctx.lineTo(sx - r * .4, sy); ctx.fill();
+ ctx.beginPath(); ctx.moveTo(sx - r * 2, sy); ctx.lineTo(sx, sy + r * .4); ctx.lineTo(sx + r * 2, sy); ctx.lineTo(sx, sy - r * .4); ctx.fill();
+}
+function drawPlayer() {
+ const cx = P.rx * TS + TS / 2, cy = P.ry * TS + TS / 2;
+ let rot = 0;
+ const a = P.act;
+ if (a && a.type === 'dig') rot = a.tx < P.x ? .7 : a.tx > P.x ? -.7 : 0;
+ else if (held.left) rot = .35; else if (held.right) rot = -.35;
+ const jig = a && a.type === 'dig' ? (Math.random() - .5) * 3 : 0;
+ const flying = P.y >= 0 && passable(P.x, P.y + 1) && held.up;
+ ctx.save(); ctx.translate(cx + jig, cy + jig);
+ if (flying || (a && a.type === 'move' && a.ty < a.fy)) { // 분사 불꽃
+  ctx.fillStyle = `rgba(255,${150 + Math.random() * 80 | 0},40,.9)`;
+  ctx.beginPath(); ctx.moveTo(-TS * .15, TS * .45); ctx.lineTo(TS * .15, TS * .45); ctx.lineTo(0, TS * (.75 + Math.random() * .2)); ctx.fill();
+ }
+ ctx.rotate(rot);
+ const s = TS * 1.22;
+ ctx.drawImage(IMG.player, -s / 2, -s * .56, s, s);
+ ctx.restore();
+}
+function drawCompass(L) {
+ // 같은 지층의 에너지 조각 방향
+ let sx = -1, sy = -1;
+ for (let y = LSTART[L]; y < LSTART[L] + LR[L] && sx < 0; y++) for (let x = 0; x < W; x++) if (tp[idx(x, y)] === T.S) { sx = x; sy = y; break; }
+ if (sx < 0) return;
+ const dx = sx - P.x, dy = sy - P.y, dist = Math.round(Math.hypot(dx, dy));
+ if (dist <= 1) return;
+ const an = Math.atan2(dy, dx), cx = VW / 2, cy = VH * .48 + TS * 1.6;
+ ctx.save(); ctx.translate(cx + Math.cos(an) * TS * 1.3, cy + Math.sin(an) * TS * 1.3 - TS * 1.6); ctx.rotate(an);
+ ctx.fillStyle = 'rgba(255,240,150,.85)'; ctx.beginPath(); ctx.moveTo(TS * .35, 0); ctx.lineTo(-TS * .15, -TS * .2); ctx.lineTo(-TS * .15, TS * .2); ctx.fill();
+ ctx.restore();
+}
+
+/* ---------- 화면 글자(HUD) ---------- */
+const fmt = n => Math.floor(n).toLocaleString('ko-KR');
+function updHUD() {
+ if (!S) return;
+ const L = layerOf(P.y);
+ $('depth').innerHTML = P.y < 0 ? '📍 <b>지상 기지</b>' : `📍 <b>${fmt(depthM(P.y))}m</b> · ${L}지층 ${LNAME[L]}`;
+ $('money').textContent = '💰 ' + fmt(S.money);
+ const fm = fuelMax(S.lv.fuel), hm = hullMax(S.lv.hull), cm = cargoMax(S.lv.cargo), ct = cargoTotal();
+ $('fuelBar').firstElementChild.style.width = (S.fuel / fm * 100) + '%';
+ $('fuelBar').firstElementChild.style.background = S.fuel / fm < .25 ? '#ff4d4d' : '#ffb02e';
+ $('fuelBar').lastElementChild.textContent = `${Math.ceil(S.fuel)}/${fm}`;
+ $('hpBar').firstElementChild.style.width = (S.hp / hm * 100) + '%';
+ $('hpBar').lastElementChild.textContent = `${Math.ceil(S.hp)}/${hm}`;
+ $('cargo').textContent = `📦 ${ct}/${cm}`;
+ $('cargo').style.color = ct >= cm ? '#ff8a8a' : '';
+ $('shards').innerHTML = S.shards.map((v, i) => `<s title="${i}지층" style="${v ? 'background:hsl(' + (i * 40) + ',90%,60%);border-color:#fff;box-shadow:0 0 6px #fff8' : ''}"></s>`).join('');
+ const g = goal(); $('goal').textContent = g[0]; $('goal').className = g[1] ? 'warn' : '';
+ for (const [id, k] of [['tBomb','bomb'],['tRecall','recall'],['tCan','can'],['tKit','kit']]) { $(id).lastElementChild.textContent = S.items[k]; $(id).disabled = !S.items[k]; }
+ const atStation = P.y >= 0 && tp[idx(P.x, P.y)] === T.ST && !P.act;
+ const atSurf = P.y === -1 && !P.act;
+ $('baseBtn').classList.toggle('hide', !(mode === 'play' && (atSurf || atStation)));
+ $('baseBtn').textContent = atStation ? '🛗 승강기로 기지 가기' : '🏠 기지 들어가기';
+}
+function goal() {
+ const L = layerOf(P.y), fm = fuelMax(S.lv.fuel);
+ if (L >= 0 && HEAT[L] > S.lv.cool) return [`🔥 너무 뜨거워요! 냉각기 ${HEAT[L]}단계가 필요해요. 얼른 올라가요!`, 1];
+ if (P.y >= 0 && S.fuel / fm < .25) return ['⛽ 연료가 얼마 안 남았어요! 위로 올라가 기지로 가요 (▲)', 1];
+ if (cargoTotal() >= cargoMax(S.lv.cargo)) return ['📦 짐칸이 꽉 찼어요! 기지로 올라가 팔아요 (▲)', 1];
+ if (S.ended) return ['💛 지구를 구했어요! 남은 유물과 보석을 마저 찾아봐요.', 0];
+ const n = S.shards.reduce((a, b) => a + b, 0);
+ const reach = Math.min(9, tier() - 1);        // 드릴로 갈 수 있는 가장 깊은 지층
+ for (let i = 0; i <= Math.min(reach, 8); i++) if (!S.shards[i]) return [`🎯 ${i}지층 「${LNAME[i]}」에서 에너지 조각 찾기 (같은 지층에 가면 노란 화살표가 알려 줘요)`, 0];
+ if (reach < 9) {
+  const need = HEAT[reach + 1] > S.lv.cool ? ` + 냉각기 ${HEAT[reach + 1]}단계` : '';
+  return [`🎯 드릴 ${tier() + 1}단계(💰${fmt(UP.drill.cost(tier() + 1))})${need}로 ${reach + 1}지층 「${LNAME[reach + 1]}」 열기`, 0];
+ }
+ if (n >= 9) return ['🎯 조각 9개 모두 모았어요! 9지층 가운데 아래 「지구의 심장」으로!', 0];
+ return ['🎯 지구의 심장으로!', 0];
+}
+let toastLast = {}, bannerT = 0;
+function toast(msg, big) {
+ const now = Date.now();
+ if (toastLast[msg] && now - toastLast[msg] < 1800) return;
+ toastLast[msg] = now;
+ const d = document.createElement('div'); d.className = 'toast' + (big ? ' big' : ''); d.textContent = msg;
+ const box = $('toasts'); box.appendChild(d);
+ while (box.children.length > 3) box.firstChild.remove();
+ setTimeout(() => d.remove(), big ? 4200 : 2600);
+}
+function banner(L) {
+ const b = $('banner');
+ b.querySelector('.n').textContent = `${L}지층`;
+ b.querySelector('.t').textContent = LNAME[L];
+ b.querySelector('.m').textContent = `${fmt(LM[L])}m` + (HEAT[L] ? ` · 🔥 열 ${HEAT[L]}단계` : '') + (L === 7 ? ' · 몸이 가벼워져요' : '');
+ b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 2600);
+}
+
+/* ---------- 기지 판 ---------- */
+let curTab = 'base';
+function openPanel(tab) {
+ paused = true; mode = 'panel';
+ for (const k in held) held[k] = 0;
+ document.querySelectorAll('#pad button').forEach(b => b.classList.remove('on'));
+ $('panel').classList.remove('hide');
+ showTab(tab || curTab);
+}
+function closePanel() {
+ $('panel').classList.add('hide');
+ mode = 'play'; paused = false; saveGame(); updHUD();
+}
+function showTab(t) {
+ curTab = t;
+ document.querySelectorAll('#pTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+ const B = $('pBody'); let h = '';
+ const under = P.y >= 0;
+ $('pTitle').textContent = under ? '⏸ 잠깐 멈춤' : '🏠 지상 기지';
+ $('pClose').textContent = under ? '계속하기 ▶' : '내려가기 ▼';
+ if (under && (t === 'base' || t === 'up' || t === 'shop')) h += '<p style="color:#ffb4b4"><b>강화·도구·승강기는 지상 기지에서만 쓸 수 있어요.</b> 위로 올라가거나 승강기 칸·귀환석을 써요.</p>';
+ else {
+ if (t === 'base') {
+  h += `<div class="row"><div class="em">💰</div><div class="tx"><b>가진 돈 ${fmt(S.money)}</b><small>연료와 선체는 기지에 오면 공짜로 가득 채워져요.</small></div></div>`;
+  if (lastSale && lastSale.list.length) {
+   h += `<div><b>이번에 팔린 광물</b> (박물관 덕분에 ×${lastSale.mul.toFixed(2)})<div class="sell">` +
+    lastSale.list.map(([i, n, v]) => `<span><i class="oi" style="background-position:${i * 100 / 15}% 0"></i> ${ORES[i][0]} ×${n} = ${fmt(v)}</span>`).join('') +
+    `</div><b style="color:#ffe27a">+💰${fmt(lastSale.sum)}</b></div><hr style="border-color:#fff2">`;
+   lastSale.list = [];
+  }
+  h += `<p style="margin:6px 0"><b>${goal()[0]}</b></p>`;
+  h += '<div style="margin-top:8px"><b>🛗 승강기</b> <small style="color:#aaa">— 에너지 조각을 찾은 지층의 다음 지층 맨 위로 바로 내려가요. 돌아올 때는 승강기 칸(왼쪽 끝)에서 버튼을 눌러요.</small></div>';
+  let any = 0;
+  for (let L = 1; L < 10; L++) if (S.shards[L - 1] && tier() >= L + 1) { any = 1; h += `<button class="btn2" style="margin:4px 4px 0 0" data-elev="${L}">${L}지층 ${LNAME[L]} (${fmt(LM[L])}m)</button>`; }
+  if (!any) h += `<div style="color:#888;font-size:14px">${S.shards[0] ? '1지층으로 가려면 드릴 2단계가 필요해요.' : '아직 없어요. 0지층의 에너지 조각부터 찾아봐요!'}</div>`;
+ }
+ if (t === 'up') {
+  for (const k in UP) {
+   const u = UP[k], l = S.lv[k], mx = l >= u.max, c = mx ? 0 : u.cost(l + 1);
+   h += `<div class="row"><div class="em">${u.em}</div><div class="tx"><b>${u.name} ${l}단계</b><small>${u.eff(Math.max(l, k === 'drill' ? 1 : 0))}</small>` +
+    (mx ? '<small style="color:#7f7">최고 단계!</small>' : `<small style="color:#cfe8ff">다음 ▶ ${u.eff(l + 1)}</small>`) + '</div>' +
+    (mx ? '' : `<button class="buy" data-up="${k}" ${S.money < c ? 'disabled' : ''}>💰${fmt(c)}</button>`) + '</div>';
+  }
+ }
+ if (t === 'shop') {
+  for (const k in ITEMS) {
+   const it = ITEMS[k], c = itemPrice(k);
+   h += `<div class="row"><div class="em"><span class="ic" style="background-position:${it.ic * 100 / 15}% 0"></span></div><div class="tx"><b>${it.name}</b> (가진 것 ${S.items[k]})<small>${it.desc}</small></div>` +
+    `<button class="buy" data-buy="${k}" ${S.money < c ? 'disabled' : ''}>💰${fmt(c)}</button></div>`;
+  }
+  h += '<small style="color:#aaa">값은 가장 깊이 가 본 지층에 따라 올라가요.</small>';
+ }
+ }
+ if (t === 'mus') {
+  const n = S.relics.reduce((a, b) => a + b, 0);
+  h += `<p style="margin:0 0 8px">유물 <b>${n}/16</b> · 유물 하나마다 광물 값 +3% (지금 ×${sellMul().toFixed(2)})</p><div class="mus">` +
+   RELICS.map((r, i) => `<div class="${S.relics[i] ? '' : 'no'}"><i style="background-position:${i * 100 / 15}% 0"></i>${S.relics[i] ? r : '??? (' + RELIC_LAYER[i] + '지층)'}</div>`).join('') + '</div>';
+  h += SETS.map((st, k) => `<div class="row" style="margin-top:8px"><div class="tx"><b>${st.name}</b> ${st.ids.filter(i => S.relics[i]).length}/${st.ids.length}<small>${setDone(k) ? '✅ 완성! ' : '다 모으면: '}${st.eff}</small></div></div>`).join('');
+ }
+ if (t === 'rec') {
+  const st = S.stats, m = Math.floor(st.time / 60);
+  h += `<div class="row"><div class="tx">가장 깊이 간 곳 <b>${fmt(S.maxDepth)}m</b><br>파낸 칸 <b>${fmt(st.dug)}</b> · 번 돈 <b>${fmt(st.earned)}</b> · 기지 다녀온 횟수 <b>${st.trips}</b> · 구조된 횟수 <b>${st.rescues}</b><br>논 시간 <b>${Math.floor(m / 60)}시간 ${m % 60}분</b> · 에너지 조각 <b>${S.shards.reduce((a, b) => a + b, 0)}/9</b></div></div>`;
+  h += `<div class="row"><div class="tx"><b>소리</b></div><button class="btn2" id="sndBtn">${muted ? '🔇 꺼짐' : '🔊 켜짐'}</button></div>`;
+  h += `<div class="row" style="display:block"><b>저장 코드</b><small style="color:#aaa;display:block">진행은 이 브라우저에 저절로 저장돼요. 다른 기기로 옮기거나 지워질까 걱정되면 아래 코드를 복사해 두세요.</small>
+   <textarea id="saveCode" readonly></textarea><button class="btn2" id="copyBtn">복사하기</button>
+   <textarea id="loadCode" placeholder="여기에 저장 코드를 붙여 넣고 [불러오기]"></textarea><button class="btn2" id="loadBtn">불러오기</button></div>`;
+  h += `<div class="row"><div class="tx"><b>땅속에서 꼼짝 못 할 때</b><small>구조 로봇을 부르면 기지로 와요. 짐칸 광물은 잃어요.</small></div><button class="btn2" id="sosBtn">🚁 구조 요청</button></div>`;
+  h += `<div class="row"><div class="tx"><b>처음부터 다시</b><small>지금까지의 진행이 모두 지워져요.</small></div><button class="btn2" id="resetBtn" style="background:#7a2a3a">새 게임</button></div>`;
+ }
+ B.innerHTML = h;
+ if (t === 'rec') {
+  saveGame();
+  $('saveCode').value = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  $('copyBtn').onclick = () => { $('saveCode').select(); try { navigator.clipboard.writeText($('saveCode').value); } catch (e) { document.execCommand('copy'); } toast('📋 복사했어요'); };
+  $('loadBtn').onclick = () => {
+   try { const o = JSON.parse(decodeURIComponent(escape(atob($('loadCode').value.trim())))); if (!o || !o.lv) throw 0; loadState(o); saveGame(); toast('✅ 불러왔어요', true); showTab('rec'); }
+   catch (e) { toast('❌ 코드가 올바르지 않아요'); }
+  };
+  $('sndBtn').onclick = () => { muted = !muted; localStorage.setItem('dig100k_mute', muted ? '1' : ''); showTab('rec'); };
+  $('sosBtn').onclick = () => { if (P.y < 0) return toast('이미 기지예요'); closePanel(); rescue('구조 요청!'); };
+  $('resetBtn').onclick = () => twice($('resetBtn'), '한 번 더 누르면 지워져요', () => { localStorage.removeItem(SAVE_KEY); location.reload(); });
+ }
+ updHUD();
+}
+$('pTabs').onclick = e => { const b = e.target.closest('button'); if (b) { snd('click'); showTab(b.dataset.t); } };
+$('pBody').onclick = e => {
+ const b = e.target.closest('button'); if (!b || b.disabled) return;
+ if (b.dataset.up) {
+  const k = b.dataset.up, c = UP[k].cost(S.lv[k] + 1);
+  if (S.money < c) return;
+  S.money -= c; S.lv[k]++;
+  if (k === 'fuel') S.fuel = fuelMax(S.lv.fuel);
+  if (k === 'hull') S.hp = hullMax(S.lv.hull);
+  snd('up'); toast(`⬆️ ${UP[k].name} ${S.lv[k]}단계!`, true); saveGame(); showTab('up');
+ }
+ if (b.dataset.buy) {
+  const k = b.dataset.buy, c = itemPrice(k);
+  if (S.money < c) return;
+  S.money -= c; S.items[k]++; snd('sell'); saveGame(); showTab('shop');
+ }
+ if (b.dataset.elev) {
+  const L = +b.dataset.elev;
+  closePanel(); snd('shard');
+  P.prevY = -1; teleport(0, LSTART[L]);
+ }
+};
+$('pClose').onclick = () => { snd('click'); closePanel(); };
+$('menuBtn').onclick = () => { if (mode === 'play') openPanel(P.y < 0 ? 'base' : 'rec'); };
+$('baseBtn').onclick = () => baseAction();
+function baseAction() {
+ if (mode !== 'play' || P.act) return;
+ if (P.y === -1) { openPanel('base'); return; }
+ if (P.y >= 0 && tp[idx(P.x, P.y)] === T.ST) { snd('shard'); P.prevY = P.y; teleport(SX, -1); }
+}
+
+/* ---------- 시작·엔딩 ---------- */
+function startGame(obj) {
+ if (obj) loadState(obj); else { loadState(newState()); }
+ $('title').classList.add('hide');
+ ['hud','pad','tools'].forEach(id => $(id).classList.remove('hide'));
+ mode = 'play'; paused = false; cam.y = P.ry * TS - VH; lastLayer = layerOf(P.y);
+ if (!obj) toast('⛏️ ▼ 를 눌러 땅을 파 봐요! 반짝이는 광물을 모아 기지에서 팔아요.', true);
+ updHUD(); saveGame();
+}
+function showEnding() {
+ paused = true; mode = 'ending';
+ const st = S.stats, m = Math.floor(st.time / 60), n = S.relics.reduce((a, b) => a + b, 0);
+ $('endText').innerHTML = `아홉 개의 에너지 조각이 지구의 심장에 모였어요. 멈춰 가던 심장이 다시 힘차게 뛰기 시작했어요!<br><br>
+  논 시간 <b>${Math.floor(m / 60)}시간 ${m % 60}분</b> · 파낸 칸 <b>${fmt(st.dug)}</b> · 번 돈 <b>💰${fmt(st.earned)}</b> · 유물 <b>${n}/16</b> · 구조 <b>${st.rescues}번</b><br>
+  ${n < 16 ? '아직 못 찾은 유물이 남아 있어요. 계속 파서 박물관을 채워 봐요!' : '박물관까지 모두 채웠어요. 진짜 지구 탐험가!'}`;
+ $('ending').classList.remove('hide');
+}
+$('btnEndTitle').onclick = () => { saveGame(); location.reload(); };
+$('btnEndCont').onclick = () => { $('ending').classList.add('hide'); mode = 'play'; paused = false; snd('click'); };
+function twice(btn, msg, fn) { // 브라우저 confirm 대신: 한 번 더 누르면 실행
+ if (btn.dataset.arm) { fn(); return; }
+ const old = btn.textContent; btn.dataset.arm = 1; btn.textContent = msg;
+ setTimeout(() => { delete btn.dataset.arm; btn.textContent = old; }, 3000);
+}
+$('btnNew').onclick = () => {
+ snd('click');
+ const go = () => { localStorage.removeItem(SAVE_KEY); startGame(null); };
+ if (localStorage.getItem(SAVE_KEY)) twice($('btnNew'), '지우려면 한 번 더', go); else go();
+};
+$('btnCont').onclick = () => { snd('click'); try { startGame(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (e) { startGame(null); } };
+try { if (localStorage.getItem(SAVE_KEY)) $('btnCont').classList.remove('hide'); } catch (e) {}
+
+/* ---------- 입력 ---------- */
+const KEYS = {ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right'};
+addEventListener('keydown', e => {
+ if (e.target.tagName === 'TEXTAREA') return;
+ const k = KEYS[e.code];
+ if (k) { held[k] = 1; e.preventDefault(); return; }
+ if (mode === 'panel' && e.code === 'Escape') return closePanel();
+ if (mode !== 'play') return;
+ if (e.code === 'KeyB') useItem('bomb');
+ if (e.code === 'KeyR') useItem('recall');
+ if (e.code === 'KeyF') useItem('can');
+ if (e.code === 'KeyH') useItem('kit');
+ if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); baseAction(); }
+});
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) held[k] = 0; });
+addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+document.querySelectorAll('#pad button').forEach(b => {
+ const k = b.dataset.k;
+ const on = e => { e.preventDefault(); held[k] = 1; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} unlockAudio(); };
+ const off = e => { held[k] = 0; b.classList.remove('on'); };
+ b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+});
+$('tBomb').onclick = () => useItem('bomb'); $('tRecall').onclick = () => useItem('recall');
+$('tCan').onclick = () => useItem('can'); $('tKit').onclick = () => useItem('kit');
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+setInterval(() => { if (mode === 'play') saveGame(); }, 5000);
+
+/* ---------- 소리 ---------- */
+let AC = null, muted = false;
+try { muted = !!localStorage.getItem('dig100k_mute'); } catch (e) {}
+function unlockAudio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
+// 늘 전체 화면 (브라우저 규칙상 누르기·키 입력 때만 켤 수 있음)
+function goFull() {
+ const d = document.documentElement;
+ if (document.fullscreenElement || document.webkitFullscreenElement) return;
+ const f = d.requestFullscreen || d.webkitRequestFullscreen;
+ if (f) { try { const r = f.call(d, {navigationUI:'hide'}); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+}
+for (const ev of ['pointerdown','pointerup','click','touchend','keydown']) addEventListener(ev, goFull, true);
+document.addEventListener('fullscreenchange', () => setTimeout(resize, 100));
+function tone(f, t0, dur, type, vol, f2) {
+ const o = AC.createOscillator(), g = AC.createGain();
+ o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+ g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+ o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(t0, dur, vol) {
+ const b = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), d = b.getChannelData(0);
+ for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+ const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(AC.destination); s.start(t0);
+}
+function snd(k, v) {
+ if (muted || !AC) return;
+ const t = AC.currentTime;
+ if (k === 'dig') { noise(t, .08, .08); tone(90, t, .08, 'square', .04, 60); }
+ if (k === 'ore') { const f = 660 + (v || 0) * 40; tone(f, t, .12, 'sine', .15); tone(f * 1.5, t + .07, .16, 'sine', .12); }
+ if (k === 'relic') [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .09, .25, 'triangle', .15));
+ if (k === 'shard') [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, t + i * .07, .3, 'sine', .14));
+ if (k === 'sell') { tone(1320, t, .08, 'square', .06); tone(1760, t + .08, .14, 'square', .06); }
+ if (k === 'up') [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * .06, .18, 'triangle', .14));
+ if (k === 'boom') { noise(t, .5, .5); tone(120, t, .4, 'sawtooth', .2, 40); }
+ if (k === 'hurt') tone(300, t, .25, 'sawtooth', .12, 80);
+ if (k === 'click') tone(880, t, .05, 'sine', .08);
+}
+
+/* ---------- 돌리기 ---------- */
+let last = performance.now(), hudT = 0;
+function frame(now) {
+ const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+ if (imgLeft <= 0) {
+  if (S) {
+   update(dt);
+   for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += 600 * dt; if (p.life <= 0) particles.splice(i, 1); }
+   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.life -= dt; f.y -= 30 * dt; if (f.life <= 0) floats.splice(i, 1); }
+   draw();
+   hudT -= dt; if (hudT <= 0) { hudT = .12; updHUD(); }
+  }
+ }
+ requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
