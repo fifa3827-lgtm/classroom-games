@@ -1,0 +1,13 @@
+// 배경 음악: 녹음 파일 없이 그 자리에서 만든다. 자진모리 장단(장구)에 뜯는 줄 소리 가락
+window.MUSIC = function (ac, dest) {
+  const sr = ac.sampleRate, bus = ac.createGain(); bus.gain.value = 0.3; bus.connect(dest);
+  const pluck = (() => { const N = Math.round(sr / 220), b = ac.createBuffer(1, sr * 1.6, sr), d = b.getChannelData(0); for (let i = 0; i < N; i++) d[i] = (Math.random() * 2 - 1) * 0.9; for (let i = N; i < d.length; i++) d[i] = (d[i - N] * 0.55 + d[i - N + 1] * 0.45) * 0.9965; for (let i = 0; i < d.length; i++) d[i] *= Math.min(1, (d.length - i) / (sr * 0.2)); return b; })();
+  const skin = (() => { const b = ac.createBuffer(1, sr * 0.12, sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr * 55); return b; })();
+  const string = (n, at, v) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = pluck; s.playbackRate.setValueAtTime(Math.pow(2, n / 12) * 1.012, at); s.playbackRate.exponentialRampToValueAtTime(Math.pow(2, n / 12), at + 0.07); g.gain.value = v; s.connect(g).connect(bus); s.start(at); };
+  const low = (at, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(125, at); o.frequency.exponentialRampToValueAtTime(62, at + 0.16); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.3); o.connect(g).connect(bus); o.start(at); o.stop(at + 0.32); };
+  const high = (at, v) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = skin; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 1.2; g.gain.value = v; s.connect(f).connect(g).connect(bus); s.start(at); };
+  const TUNE = [[7, 0, 10, 3, 12, 6, 10, 8, 7, 9], [5, 0, 7, 3, 3, 6, 5, 8, 7, 9], [0, 0, 3, 3, 5, 6, 7, 8, 5, 9], [7, 0, 10, 6, 7, 9], [12, 0, 15, 3, 17, 6, 15, 8, 12, 9], [10, 0, 12, 3, 7, 6, 10, 8, 12, 9], [7, 0, 5, 3, 3, 6, 5, 8, 3, 9], [0, 0, 0, 6, 7, 9]], BASS = [-12, -7, -12, -5, -12, -2, -9, -12];
+  let bar = 0, next = 0, fast = false; // 0.4초 앞까지만 예약한다
+  setInterval(() => { if (ac.state !== 'running') return; if (next < ac.currentTime) next = ac.currentTime + 0.08; while (next < ac.currentTime + 0.4) { const u = fast ? 0.128 : 0.15, m = TUNE[bar % 8], up = (bar >> 3) % 2 ? 12 : 0; for (let i = 0; i < m.length; i += 2) string(m[i] + up, next + m[i + 1] * u, up ? 0.4 : 0.55); string(BASS[bar % 8], next, 0.7); string(BASS[bar % 8] + 7, next + 6 * u, 0.4); for (const [s, v] of [[0, 1], [3, 0.55], [6, 0.8], [9, 0.55]]) low(next + s * u, v * 0.9); for (const [s, v] of [[0, 0.9], [5, 0.4], [8, 0.8], [10, 0.6]]) high(next + s * u, v * 0.8); next += 12 * u; bar++; } }, 100);
+  return { set fast(v) { fast = v; } };
+};
