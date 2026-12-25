@@ -9,6 +9,7 @@
   <url><loc>https://game.edoori.co.kr/intro/chalk/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/chess3d/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/digearth/</loc></url>
+  <url><loc>https://game.edoori.co.kr/intro/dokkaebi/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/escape/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/festival/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/foglamp/</loc></url>
@@ -17,10 +18,9 @@
   <url><loc>https://game.edoori.co.kr/intro/hidebook/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/hogol/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/janggi/</loc></url>
+  <url><loc>https://game.edoori.co.kr/intro/jelly-cannon/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/jellypang/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/jjukjelly/</loc></url>
-  <url><loc>https://game.edoori.co.kr/intro/dokkaebi/</loc></url>
-  <url><loc>https://game.edoori.co.kr/intro/jelly-cannon/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/kart/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/keycap/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/kkomul/</loc></url>
@@ -45,6 +45,7 @@
   <url><loc>https://game.edoori.co.kr/intro/sixshots/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/sky1945/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/starnight/</loc></url>
+  <url><loc>https://game.edoori.co.kr/intro/sumun/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/tickle/</loc></url>
   <url><loc>https://game.edoori.co.kr/intro/toybox-knight/</loc></url>
   <url><loc>https://game.edoori.co.kr/news/2026-09-25-open/</loc></url>
@@ -93,7 +94,8 @@
   <url><loc>https://game.edoori.co.kr/news/2026-12-19-marbletray/</loc></url>
   <url><loc>https://game.edoori.co.kr/news/2026-12-20-bamtol/</loc></url>
   <url><loc>https://game.edoori.co.kr/news/2026-12-20-digearth/</loc></url>
-  <url><loc>https://game.edoori.co.kr/news/2026-12-25-dokkaebi/</loc></url>
   <url><loc>https://game.edoori.co.kr/news/2026-12-20-jelly-cannon/</loc></url>
+  <url><loc>https://game.edoori.co.kr/news/2026-12-25-dokkaebi/</loc></url>
+  <url><loc>https://game.edoori.co.kr/news/2026-12-25-sumun/</loc></url>
   <url><loc>https://game.edoori.co.kr/news/training/</loc></url>
 </urlset>
