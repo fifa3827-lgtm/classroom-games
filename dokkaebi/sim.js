@@ -95,7 +95,7 @@
     if (c.y <= gr.y || (c.grounded && c.vy <= 0 && was - gr.y < 0.3)) { if (!c.grounded && c.vy < -4) w.ev.push({ t: 'land', c, v: -c.vy }); const drum = A.F[gr.f].solid >= 0 && A.S[A.F[gr.f].solid].kind === 'drum' && c.vy < -1; c.y = gr.y; c.vy = drum ? 13.5 : 0; c.grounded = !drum; if (drum) { c.air = 1; w.ev.push({ t: 'drum', c }); } if (c.slam) { c.slam = 0; boom(w, c.x, c.y + 0.1, c.z, 3.6, c, 4); } } else c.grounded = false;
     c.on = c.grounded ? teamAt(A, gr.f, c.x, c.y, c.z) : 0;
   }
-  const mk = (team, x, z) => ({ team, x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw: team === 1 ? Math.PI : 0, air: 0, want: 0, grounded: true, on: 0, cool: 0, max: 4, hp: 4, dead: 0, hurt: 0, safe: 0, calm: 9, paint: 0, pops: 0, outs: 0, caps: 0, land: 0, power: 0, dash: 0, dx: 0, dz: 0, slam: 0, trail: 0, fx: { shoe: 0, hat: 0, club: 0 }, ch: 0, speed: 6.4, rate: 0.17, size: 0.6, skill: 1 });
+  const mk = (team, x, z) => ({ team, x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw: team === 1 ? Math.PI : 0, air: 0, want: 0, grounded: true, on: 0, cool: 0, max: 4, hp: 4, dead: 0, hurt: 0, safe: 0, calm: 9, paint: 0, pops: 0, outs: 0, caps: 0, land: 0, power: 0, ink: 1, dry: false, rest: 9, dash: 0, dx: 0, dz: 0, slam: 0, trail: 0, fx: { shoe: 0, hat: 0, club: 0 }, ch: 0, speed: 6.4, rate: 0.17, size: 0.6, skill: 1 });
 
   // ---- 도깨비 여섯: 곱하는 값(빠르기·맷집·쏘는 간격·물감 크기·닿는 거리·흩어짐·점프), pel = 한 번에 나가는 방울, act = 재주 ----
   const CHARS = [
@@ -171,15 +171,18 @@
   function make(seed = 7, map = 0, me = 0) {
     let q = seed; const rnd = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; }, A = buildArena(map), units = [1, 2].flatMap((t) => BASE.map(([x, z], i) => Object.assign(mk(t, t === 1 ? x : -x, t === 1 ? z : -z), { base: i })));
     const w = { map, dirty: [[], [], []], hold: [[], [], []], soon: [], capT: 0, pads: [...A.M.pads.flatMap(([x, z]) => [[x, z], [-x, -z]])].map(([x, z], i) => ({ x, z, y: ground(A, x, z, 9).y, kind: -1, wait: 5 + i * 1.5 })), A, own: new Uint8Array(A.F[A.floor].g.length), rnd, nav: navGrid(A), n: [0, 0, 0], ev: [], shots: [], t: 0, phase: 'count', wait: 3, left: LENGTH, units, me: units[0], foes: units.slice(3) };
-    Object.assign(w.me, { max: 9, speed: 8, rate: 0.09, size: 0.66 }); for (const u of units.slice(1, 3)) Object.assign(u, { rate: 0.2, skill: 0.6 }); for (const f of w.foes) Object.assign(f, { rate: 0.155, skill: 0.45 }, [0, { rate: 0.149, skill: 0.465 }, { rate: 0.18, speed: 5.6 }][map]); // 난이도: test.js 자동 경기 표를 보고 맞춘 값
+    Object.assign(w.me, { max: 9, speed: 8, rate: 0.09, size: 0.66 }); for (const u of units.slice(1, 3)) Object.assign(u, { rate: 0.2, skill: 0.6 }); for (const f of w.foes) Object.assign(f, { rate: 0.127, skill: 0.49 }, [0, 0, { rate: 0.148, speed: 5.6 }][map]); // 난이도: test.js 자동 경기 표를 보고 맞춘 값
     { const rest = [0, 1, 2, 3, 4, 5].filter((i) => i !== me); for (let i = rest.length; i-- > 1;) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } units.forEach((c, i) => { c.ch = i ? rest[i - 1] : me; const h = CHARS[c.ch]; c.hp = c.max = Math.round(c.max * h.hp); c.speed *= h.speed; c.rate *= h.rate; c.size *= h.size; }); }
     for (const c of units) splat(w, c.x, 0.05, c.z, 2.4, c.team); return w;
   }
+  // 물감 통: 가득 차면 shots번 쏜다. 쏘기를 rest초(간격이 더 길면 그 간격) 멈추면 차오르고(fill초면 가득), 바닥나면 가득 찰 때까지 못 쏜다
+  const INK = { shots: 40, rest: 0.35, fill: 2 };
   function act(w, c, inp, dt) {
+    c.rest += dt; if (c.dry || c.rest > Math.max(INK.rest, c.rate + 0.05)) { c.ink = Math.min(1, c.ink + dt / INK.fill); if (c.dry && c.ink >= 1) { c.dry = false; w.ev.push({ t: 'full', c }); } }
     const go = c.speed * (c.fx.shoe > 0 ? 1.35 : 1); body(w, c, inp.mx * go, inp.mz * go, inp.jump, dt); c.cool -= dt; if (inp.act && c.power >= 1) { c.yaw = inp.yaw; skill(w, c, inp.aim); }
     if ((c.dash > 0 || c.fx.shoe > 0) && (c.trail -= Math.hypot(c.vx, c.vz) * dt) < 0) { c.trail = 0.6; const g = ground(w.A, c.x, c.z, c.y + 0.1); if (c.y - g.y < 1) splat(w, c.x, g.y + 0.05, c.z, c.dash > 0 ? 1.25 : 0.72, c.team, false, c); if (c.dash > 0) around(w, c.x, c.y, c.z, 1.3, c, 1, 9); }
     const m = Math.hypot(inp.mx, inp.mz), face = inp.fire ? inp.yaw : m > 0.1 ? Math.atan2(inp.mx, inp.mz) : c.yaw, da = Math.atan2(Math.sin(face - c.yaw), Math.cos(face - c.yaw)); c.yaw += da * (1 - Math.exp(-(inp.fire ? (c === w.me ? 30 : 11) : 12) * dt));
-    if (inp.fire && c.cool <= 0 && Math.abs(da) < 0.6) { c.cool = Math.max(c.cool + c.rate, 0.05); const o = MUZZLE(c); const from = inside(w.A, ...o) ? [c.x, c.y + 1.1, c.z] : o, P = CHARS[c.ch].pel; for (let i = 0; i < P; i++) shoot(w, c, from, inp.aim, 0.35, 0, (i - (P - 1) / 2) * 0.13); w.ev.push({ t: 'shot', c }); }
+    if (inp.fire && !c.dry && c.cool <= 0 && Math.abs(da) < 0.6) { c.cool = Math.max(c.cool + c.rate, 0.05); const o = MUZZLE(c); const from = inside(w.A, ...o) ? [c.x, c.y + 1.1, c.z] : o, P = CHARS[c.ch].pel; for (let i = 0; i < P; i++) shoot(w, c, from, inp.aim, 0.35, 0, (i - (P - 1) / 2) * 0.13); w.ev.push({ t: 'shot', c }); c.rest = 0; c.ink -= CHARS[c.ch].rate / INK.shots; if (c.ink < 1e-6) { c.ink = 0; c.dry = true; w.ev.push({ t: 'dry', c }); } }
   }
   // in: mx, mz(카메라 기준으로 이미 돌린 방향, 길이 1 이하), jump, fire, yaw(조준 방향), aim[x,y,z]
   const IDLE = { mx: 0, mz: 0, jump: false, fire: false, yaw: 0, aim: [0, 0, 0] };
@@ -191,7 +194,7 @@
     if (w.phase !== 'over') { const q = w.soon; w.soon = []; for (const e of q) if (e.at <= w.t) splat(w, e.x, e.y, e.z, e.r, e.c.team, false, e.c); else w.soon.push(e); }
     for (const c of w.units) {
       if (on) c.power = Math.min(1, c.power + dt / 32); for (const k in c.fx) c.fx[k] = Math.max(0, c.fx[k] - dt); c.hurt = Math.max(0, c.hurt - dt); c.safe = Math.max(0, c.safe - dt); c.calm += dt; if (c.calm > 3 && c.hp < c.max && !c.dead) c.hp = Math.min(c.max, c.hp + 2 * dt);
-      if (c.dead > 0) { c.dead -= dt; if (c.dead <= 0) { const [x, z] = BASE[c.base], k = c.team === 1 ? 1 : -1; Object.assign(c, { dead: 0, hp: c.max, x: x * k, z: z * k, y: 0, vx: 0, vy: 0, vz: 0, dash: 0, slam: 0, fx: { shoe: 0, hat: 0, club: 0 }, grounded: true, safe: 2, calm: 9, b: null, yaw: k > 0 ? Math.PI : 0 }); w.ev.push({ t: 'spawn', c }); } continue; }
+      if (c.dead > 0) { c.dead -= dt; if (c.dead <= 0) { const [x, z] = BASE[c.base], k = c.team === 1 ? 1 : -1; Object.assign(c, { dead: 0, hp: c.max, x: x * k, z: z * k, y: 0, vx: 0, vy: 0, vz: 0, dash: 0, slam: 0, ink: 1, dry: false, fx: { shoe: 0, hat: 0, club: 0 }, grounded: true, safe: 2, calm: 9, b: null, yaw: k > 0 ? Math.PI : 0 }); w.ev.push({ t: 'spawn', c }); } continue; }
       act(w, c, !on ? IDLE : c === w.me ? inp : brain(w, c, dt), dt);
     }
     const keep = []; for (const s of w.shots) {
@@ -206,5 +209,5 @@
     } if (on || w.phase === 'count') w.shots = keep;
   }
   const share = (w) => [0, w.n[1] / w.A.total, w.n[2] / w.A.total];
-  const SIM = { MAPS, CHARS, ITEMS, ROOF, close, buildArena, HX, HZ, PAV, CELL, R, RANGE, SPEED, LENGTH, make, brain, route, step, share, cast, inside, topAt, teamAt, splat, MUZZLE }; root.SIM = SIM; if (typeof module !== 'undefined') module.exports = SIM;
+  const SIM = { INK, MAPS, CHARS, ITEMS, ROOF, close, buildArena, HX, HZ, PAV, CELL, R, RANGE, SPEED, LENGTH, make, brain, route, step, share, cast, inside, topAt, teamAt, splat, MUZZLE }; root.SIM = SIM; if (typeof module !== 'undefined') module.exports = SIM;
 })(typeof window !== 'undefined' ? window : globalThis);
