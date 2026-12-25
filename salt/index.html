@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>소금 거울</title>
+<meta name="description" content="염전에서 대파로 소금을 밀어 수레에 담는 웹 게임. 바닥에 비친 비구름을 보고 비가 오기 전에 소금을 거둬요.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Stamp;src:url(font/GasoekOne.woff2)}@font-face{font-family:Print;src:url(font/Hahmlet.woff2);font-weight:600 900}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#1B2226;color:#F2EFE6;font:600 16px/1.45 Print,"Nanum Myeongjo",serif;word-break:keep-all;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
+[hidden]{display:none!important}canvas.f{position:fixed;inset:0;width:100%;height:100%}#top{touch-action:none}h2{font:400 34px/1.1 Stamp}
+button{font:800 17px/1.2 Print,serif;color:#F2EFE6;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus{outline:none}.kb button:focus{outline:3px solid #ffb35c;outline-offset:2px}
+.tag{color:#F2EFE6;min-height:52px;min-width:52px;padding:8px 16px;background:linear-gradient(#2c1b10c8,#1f130ad8),url(tex/planks.webp) 20% 30%/260px;box-shadow:inset 0 1px 0 #8a6647,inset 0 -2px 0 #22160d;clip-path:polygon(0 3%,99% 0,100% 96%,1% 100%)}
+.kb .tag:focus{outline-offset:-4px}.tag:active{filter:brightness(1.3)}.tag.main{background:linear-gradient(#6b442c50,#3a221550),url(tex/planks.webp) 20% 30%/260px;font-size:21px}
+/* 놀이판 */
+#dial{position:fixed;right:10px;top:8px;pointer-events:none;text-align:center;filter:drop-shadow(0 3px 4px #000a)}#dial svg{display:block;width:100%}#sc{font-weight:900}#goal{font-size:15px;line-height:22px;font-weight:700;text-shadow:0 1px 3px #000,0 0 6px #000}
+#dial path.m{transition:fill .3s}#dial.hit{animation:hit .5s}@keyframes hit{30%{transform:scale(1.13)}}.calm #dial.hit{animation:none}
+#tagday{position:fixed;left:10px;top:14px;min-height:0;padding:8px 12px 9px;pointer-events:none;line-height:1.25;font-size:15px}#tagday b{display:block;font-size:17px;font-weight:900}#tagday span{display:block;font-size:14px;margin-top:3px;padding-top:3px;border-top:1.5px solid #8a664780}#tagday span.ok{color:#ffc861}
+#gate{position:fixed;right:12px;bottom:12px;width:56px;height:56px;padding:0;font-size:17px;overflow:hidden}#gate i{position:absolute;inset:0;background:#4e8fa3;transform-origin:bottom;transform:scaleY(0)}#gate span{position:relative}#gate.off{filter:brightness(.75)}.gate #clock{right:84px}.left #gate{right:auto;left:12px}.left.gate #clock{left:84px}
+#clock{position:fixed;left:84px;right:14px;bottom:10px;max-width:420px;margin:auto;pointer-events:none;font-size:14px;text-shadow:0 1px 3px #000,0 0 5px #000}#clock svg{display:block;width:100%;height:34px;overflow:visible}#clock div{display:flex;justify-content:space-between}
+#stop{position:fixed;left:12px;bottom:12px;width:56px;height:56px;padding:15px}#stop svg{display:block}
+@media (max-height:500px){.land #tagday{padding:6px 7px;letter-spacing:-.03em;line-height:1.15}}body:not(.land) #tagday{padding:6px 7px;letter-spacing:-.03em;top:8px;line-height:1.2}.land #tagday{left:auto;right:12px;top:auto;bottom:76px}.land.left #tagday{right:12px}.left #stop{left:auto;right:12px}.left #clock{left:14px;right:84px}.left:not(.land) #dial{right:auto;left:10px}.left:not(.land) #tagday{left:auto;right:10px}
+/* 다른 화면 */
+.panel{position:fixed;inset:0;overflow:hidden auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:14px;background:linear-gradient(#0d0a08b0,#0d0a08d0),url(tex/planks.webp) center/420px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#menu{background:#120d0a url(tex/door.webp) center/cover;gap:clamp(8px,2.2vh,22px)}#title{display:block;height:min(24vh,190px)}
+#cal{width:min(100%,360px);background:#cfd3cc;color:#1B2226;box-shadow:0 8px 14px #000a;transform:rotate(-.6deg);flex:none}#cal header{background:#22303a;color:#e9e4d2;display:flex;align-items:center;justify-content:space-between;padding:6px 14px;font-size:14px}#cal header b{font-size:20px;font-weight:900}
+#days{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#22303a55}#days button{background:#cfd3cc;color:#1B2226;min-height:clamp(62px,10.2vh,90px);padding:4px 2px;font-size:14px;font-weight:700;letter-spacing:-.02em}#days button:disabled{color:#4d585c;cursor:default}#days button[aria-pressed=true]{background:#E2703A}.kb #days button:focus{outline-offset:-3px;outline-color:#1B2226}
+#days .t{display:flex;justify-content:center;gap:9px;align-items:center;font-size:18px;font-weight:900}#days .t svg{width:21px;height:21px}#days .g{display:block;height:15px;line-height:15px;margin-top:2px}#days .g svg{width:13px;height:12px}
+#latch{position:relative;width:min(100%,360px);height:76px;flex:none;touch-action:none}#latch i{position:absolute;top:2px;bottom:2px;width:24px;background:linear-gradient(90deg,#15191b,#3a4246 40%,#23292c);box-shadow:0 4px 8px #000a;border-radius:2px}#latch i:first-child{left:22px}#latch i:nth-child(2){right:8px}
+#bar{position:absolute;left:0;top:16px;width:82%;height:44px;background:url(tex/bar.webp) center/100% 100%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;text-shadow:0 0 4px #1b100a,0 0 4px #1b100a,0 1px 5px #1b100a;transition:transform .2s;filter:drop-shadow(0 5px 5px #000a)}#latch.drag #bar{transition:none}#bar svg{position:absolute;right:-26px;width:16px;height:28px}.kb #latch:focus{outline-offset:0}
+#pause img{width:min(70vw,300px);transform:rotate(-4deg);filter:drop-shadow(10px 16px 8px #000a);margin-bottom:4px}
+#sw{display:grid;gap:10px;width:min(100%,320px)}#sw .tag{display:flex;justify-content:space-between;align-items:center;padding:8px 20px}#sw b{color:#ffb47a;font-weight:900}
+#log{background:#22303a}#log .row{align-items:center;justify-content:space-between;width:min(100%,680px)}#keys{display:none;font-size:15px;text-align:center}@media (hover:hover) and (pointer:fine){#keys{display:block}}#logs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 10px;width:min(100%,680px)}#logs div{font-size:14px;line-height:1.35;text-align:center;color:#cdd8da}#logs b{display:block;color:#F2EFE6;font-weight:900;font-size:15px}#logs img,#logs i{display:block;width:100%;aspect-ratio:2/3;border:3px solid #d9d6cb;margin-bottom:4px}#logs i{border:2px dashed #7F9AA388}
+#sky small{display:block;font-size:14px;font-weight:700;color:#ffb47a}#sky:disabled{color:#b9b2a4;cursor:default}#sky:disabled small{color:#b9b2a4}#menu .row .tag{padding:6px 14px}
+#end{background:#22303a;gap:12px}#end:before{content:"";position:absolute;left:16px;top:0;height:100%;border-left:2px dashed #7F9AA388}#endh{display:flex;justify-content:space-between;align-items:center;width:min(100%,330px)}#endh img{width:104px;transform:rotate(7deg);animation:st .35s .25s both}@keyframes st{0%{opacity:0;transform:scale(2.2) rotate(-6deg)}}.calm #endh img{animation:none}
+#mapw{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}#map{border:6px solid #d9d6cb;max-height:min(38vh,360px);max-width:calc(100vw - 28px)}#save{min-height:48px;padding:8px 14px}#endb{width:min(100%,330px)}#cap{font-size:14px;color:#cdd8da;line-height:1.4}dl{margin-top:4px}dl div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #7F9AA370;padding:4px 0}dd{font:900 24px/1.35 Print,serif}#e1{font:400 32px/1.1 Stamp}#e1.one{font:900 28px/1.2 Print,serif}
+@media (max-height:620px){dl div{padding:1px 0}#map{max-height:27vh}h2{font-size:30px}#endh img{width:84px}}
+@media (max-width:380px){#end{padding-left:24px}#end:before{left:9px}#end .tag{padding:8px 11px}#end .row{gap:7px}}
+@media (orientation:landscape){
+ #menu{display:grid;grid-template-columns:minmax(0,330px) minmax(0,400px);grid-template-rows:auto auto auto;justify-content:center;align-content:safe center;justify-items:center;gap:clamp(6px,2.4vh,20px) clamp(14px,5vw,80px)}#title{height:auto;width:min(88%,45vh)}#cal{grid-column:2;grid-row:1/4;width:100%;align-self:center}#days button{min-height:clamp(62px,15vh,104px)}
+ #end{display:grid;grid-template-columns:auto 320px;grid-template-rows:auto auto auto;place-content:safe center;gap:8px clamp(16px,4vw,60px)}#mapw{grid-row:1/4;grid-column:1;align-self:center}#map{max-width:calc(100vw - 390px);max-height:min(68vh,540px)}#endh,#endb,#end .row{grid-column:2;width:320px}#end .row{flex-wrap:nowrap}#end .tag{padding:8px 11px}}
+@media (orientation:landscape) and (max-height:500px){#pause{flex-direction:row;flex-wrap:wrap;align-content:center}#pause img{width:180px}#sw{grid-template-columns:1fr 1fr;width:min(100%,520px)}#endh img{width:62px;margin:-6px 0}h2{font-size:30px}dl div{padding:0}#end{gap:4px 16px;padding:8px 14px 8px 26px}#latch{height:66px}#bar{top:11px}}
+@media (min-width:1600px) and (min-height:900px){.panel>:not(#mapw),#tagday,#save{zoom:1.4}#end #map{max-width:none;max-height:min(760px,72vh,calc((100vw - 620px)/1.5))}#goal{font-size:20px;line-height:30px}}
+@media (min-width:1600px) and (min-height:900px) and (orientation:landscape){#menu{grid-template-columns:462px 560px}#end{grid-template-columns:auto 448px}}
+</style></head><body>
+<canvas id="gl" class="f"></canvas><canvas id="top" class="f"></canvas>
+<div id="tagday" class="tag"></div><div id="dial"></div>
+<div id="clock"><svg viewBox="0 0 300 34" preserveAspectRatio="none"></svg><div><span>아침</span><span>한낮</span><span>해 질 녘</span></div></div>
+<button id="gate" class="tag" tabindex="-1" aria-label="물꼬 열기"><i></i><span>물꼬</span></button>
+<button id="stop" class="tag" aria-label="멈춤"><svg viewBox="0 0 26 26"><path fill="#F2EFE6" d="M5 2h6v22H5zM15 2h6v22h-6z"/></svg></button>
+<div class="panel" id="menu"><picture><source media="(orientation:landscape)" srcset="tex/title1.webp"><img id="title" src="tex/title.webp" alt="소금 거울"></picture>
+<div id="cal"><header><b>물때표</b><span id="sum"></span></header><div id="days"></div></div>
+<button id="latch"><i></i><i></i><span id="bar"><span id="go1"></span><svg viewBox="0 0 16 28"><path d="M2 2l11 12L2 26" fill="none" stroke="#F2EFE6" stroke-width="4"/></svg></span></button>
+<div class="row"><button class="tag" id="sky">오늘의 하늘<small></small></button><button class="tag" id="tolog">일지</button><button class="tag" data-open>설정</button></div></div>
+<div class="panel" id="log" hidden><div class="row"><h2>소금 일지</h2><button class="tag" data-menu>닫기</button></div><div id="logs"></div></div>
+<div class="panel" id="pause" hidden><img src="tex/blade.webp" alt=""><h2>멈춤</h2><div class="row"><button id="go" class="tag main">이어 하기</button><button class="tag" data-again>다시 하기</button></div><div class="row"><button class="tag" data-open>설정</button><button class="tag" data-menu>창고로</button></div></div>
+<div class="panel" id="opts" hidden><h2>설정</h2><div id="sw"></div><p id="keys">키보드: 방향키로 움직이고, 스페이스를 누르는 동안 민다.<br>물꼬는 E, 멈춤은 Esc.</p><button class="tag" id="back">닫기</button></div>
+<div class="panel" id="end" hidden><div id="endh"><div><h2>소금 일지</h2><p id="endday"></p></div><img id="stamp" alt=""></div><div id="mapw"><canvas id="map"></canvas><button id="save" class="tag">그림 저장</button></div>
+<div id="endb"><p id="cap"></p><dl><div><dt>소금값</dt><dd id="e1"></dd></div><div><dt>비 직전에 건짐</dt><dd id="e2"></dd></div><div><dt>비에 녹음</dt><dd id="e3"></dd></div></dl></div>
+<div class="row"><button class="tag main" data-next></button><button class="tag" data-again>다시 하기</button><button class="tag" data-menu>창고로</button></div></div>
+<script src="sim.js?v=2612252146"></script><script src="sound.js?v=2612252146"></script><script src="draw.js?v=2612252146"></script><script>
+{
+const $ = q => document.querySelector(q), S = Sim, DT = 1 / 60, cv = $('#gl'), tv = $('#top'), art = Draw(cv, tv);
+const NAMES = ['맑은 날', '엇갈린 비', '뙤약볕', '바람', '물꼬', '첫 주문', '두 판', '소나기', '밤 염전', '안개', '큰 구름', '태풍 전날'];
+let w = null, day = 0, seed = 1, mode = 'menu', view, scale = 1, acc = 0, last = 0, clock = 0;
+let ptr = null, keys = {}, inp = { down: false, x: 5, y: 11 }, floats = [], bank = { save: 0, pour: 0, t: 0 }, perf, hint = 0;
+// 새 규칙이 있는 날은 처음 몇 초 동안 한마디를 띄운다
+const TIPS = ['', '흰 구름은 그냥 지나간다\n비는 먹구름에서 온다', '소금도 빨리 자라고\n비도 자주 온다', '바람을 가로질러 밀면\n소금이 날린다', '비가 내릴 때 물꼬를 열면\n그 자리 절반은 산다', '주문한 소금을 채우면\n덤을 받는다', '가운데 둑은\n틈으로만 지나간다', '작은 비구름이\n쉴 새 없이 온다', '별이 없는 자리가\n비구름이다', '안개가 걷힐 때까지는\n갓 민 자리만 맑다', '큰 비구름이\n천천히 온다', '해 지기 전에 태풍이 온다\n밭을 비워라'], SALT = ['', '고운 소금', '싸라기', '굵은 소금'];
+const read = (k, v) => { try { return JSON.parse(localStorage[k]) ?? v; } catch { return v; } }, keep = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { } };
+const today = () => { const d = new Date(); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const best = []; try { best.push(...JSON.parse(localStorage.saltbest || '[]').map(Number)); } catch { }
+const ticks = d => S.DAYS[d] ? S.DAYS[d].goal.filter(g => (best[d] || 0) >= g).length : 0, open = d => !!S.DAYS[d] && (!d || ticks(d - 1) > 0);
+const num = v => Math.round(v).toLocaleString('ko-KR');
+
+// ── 화면 배치. 가로 화면은 밭을 시계 방향으로 눕힌다(수레가 오른쪽)
+const top2 = () => Math.min(devicePixelRatio || 1, set.lite ? 1.25 : 2);
+function layout() {
+  const W = innerWidth, H = innerHeight, land = W > H; let s, ox, oy, dial; document.body.classList.toggle('land', land);
+  if (land) { s = Math.min((H - 80) / 10.65, (W - 30) / 17.7); const side = W - 24 - 17.7 * s; dial = side >= 84 ? Math.min(Math.max(150, 2 * s), side) : Math.max(84, Math.min(150, 3 * s)); if (side < 84) dial = Math.min(dial, 2.6 * s + 10); dial = Math.min(dial, H - 217); ox = Math.max(12, .3 * s + 2, (W - 17.7 * s - (side >= 84 ? dial : 0) - 24) / 2); oy = (H - 74 - 10 * s) / 2; }
+  else { dial = Math.max(84, Math.min(124, W * .27)); s = Math.min((W - 24) / 10, (H - 100) / 17.6, (H - 118 - dial) / 15.6); const t = Math.max(dial + 33 + .3 * s, 2.6 * s + 8); ox = (W - 10 * s) / 2; oy = t + Math.max(0, (H - 78 - t - 15.3 * s) / 2); }
+  view = { W, H, land, s, ox, oy }; $('#dial').style.width = dial + 'px'; $('#tagday').style.maxWidth = (land ? W - ox - 17.7 * s - 18 : ox + 3 * s - 16) + 'px';
+  for (const c of [cv, tv]) { c.width = Math.round(W * scale); c.height = Math.round(H * scale); }
+}
+const toField = (x, y) => view.land ? [(y - view.oy) / view.s, S.FH - (x - view.ox) / view.s] : [(x - view.ox) / view.s, (y - view.oy) / view.s];
+const toScreen = (x, y) => view.land ? [view.ox + (S.FH - y) * view.s, view.oy + x * view.s] : [view.ox + x * view.s, view.oy + y * view.s];
+
+// ── 저울과 해시계
+$('#dial').innerHTML = `<svg viewBox="-60 -60 120 118"><circle r="57" fill="#23282a"/><circle r="52" fill="#d9d6cb"/><circle r="52" fill="none" stroke="#8d8a80" stroke-width="2"/>${Array.from({ length: 31 }, (_, i) => { const a = (-110 + i * 220 / 30) * Math.PI / 180, l = i % 5 ? 5 : 10; return `<line x1="${Math.sin(a) * 48}" y1="${-Math.cos(a) * 48}" x2="${Math.sin(a) * (48 - l)}" y2="${-Math.cos(a) * (48 - l)}" stroke="#2a2b2a" stroke-width="${i % 5 ? 1.2 : 2.4}"/>`; }).join('')}<g id="marks"></g><g id="hand"><path d="M-2.6 10L0-41L2.6 10z" fill="#1B2226"/></g><circle r="5" fill="#1B2226"/><text id="sc" y="36" text-anchor="middle" font-size="21" fill="#1B2226"></text></svg><div id="goal"></div>`;
+$('#clock svg').innerHTML = Array.from({ length: 13 }, (_, i) => `<rect x="${3 + i * 24.5 - 1}" y="${i % 6 ? 20 : 11}" width="2" height="${i % 6 ? 10 : 19}" fill="#d9d6cb"/>`).join('') + '<path id="gno" d="M-5 33h10L2.400 4l8-3.500L-1.500 0-5 4z" fill="#ff9a5e" stroke="#1b100a" stroke-width="1"/>';
+const goals = () => w.tide ? [w.tide.need] : w.o.goal, got = () => w.tide ? w.tide.got : w.score, angle = v => -110 + 220 * Math.min(1, v / (goals().at(-1) * 1.2));
+let needle = -110, tagged = '';
+function hud() {
+  const G = goals(), v = got(); needle += (angle(v) - needle) * (set.calm ? 1 : .15); $('#hand').setAttribute('transform', `rotate(${needle.toFixed(1)})`); const t = num(v); if ($('#sc').textContent !== t) $('#sc').textContent = t;
+  const g = G.find(x => v < x), s = g ? `목표 ${num(g)}` : w.tide ? '물때 채움' : '눈금 다 넘음', m = s + G; if ($('#goal').dataset.m !== m) { $('#goal').dataset.m = m; $('#goal').textContent = s; $('#marks').innerHTML = G.map(x => `<path class="m" transform="rotate(${angle(x)})" d="M0-49l-7-10h14z" fill="${v >= x ? '#ffb347' : '#B8432A'}" stroke="#23282a"/>`).join(''); }
+  const d = w.tide, tag = d ? `오늘의 하늘<b>${d.n + 1}물때<br>${NAMES[d.day]}</b><span>모두 ${num(w.score)}</span>` : `${day + 1}일째<b>${NAMES[day]}</b>` + w.orders.map(q => `<span${q.done ? ' class="ok"' : ''}>${SALT[q.s].split(' ')[0]} ${q.done ? '채움' : Math.floor(q.got) + '/' + q.kg}</span>`).join(''); if (tag !== tagged) $('#tagday').innerHTML = tagged = tag;
+  if (w.o.gate) { const c = w.gate; $('#gate').classList.toggle('off', c.cool > 0 && c.open <= 0); $('#gate i').style.transform = `scaleY(${c.open > 0 ? c.open / S.GATE[0] : 0})`; const n = c.open > 0 ? '열림' : c.cool > 0 ? Math.ceil(c.cool) + '초' : '물꼬'; if ($('#gate span').textContent !== n) $('#gate span').textContent = n; }
+  $('#gno').setAttribute('transform', `translate(${3 + 294 * (w.tide ? 1 - (w.tide.end - w.t) / S.SKY.tide : w.t / w.T)} 0)`);
+}
+
+// ── 조작
+const at = e => { ptr = { id: e.pointerId, touch: e.pointerType !== 'mouse', x: e.clientX, y: e.clientY }; aim(); };
+function aim() { const [x, y] = toField(ptr.x, ptr.y - (ptr.touch ? 72 : 0)); inp.x = x; inp.y = y; }
+tv.addEventListener('pointerdown', e => { if (mode !== 'play' || ptr || e.button) return; tv.setPointerCapture(e.pointerId); at(e); inp.down = true; });
+tv.addEventListener('pointermove', e => { if (ptr && e.pointerId === ptr.id) at(e); });
+for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) tv.addEventListener(k, e => { if (ptr && e.pointerId === ptr.id) { ptr = null; inp.down = false; } });
+const gate = () => { if (mode === 'play') inp.gate = true; }; $('#gate').onpointerdown = e => { e.preventDefault(); gate(); }; $('#gate').onmousedown = e => e.preventDefault();   // 다른 손가락으로 미는 중에도 눌린다
+const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 's' };
+addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat) return mode === 'play' ? pause() : mode === 'pause' ? resume() : mode === 'opts' ? show(from) : mode === 'log' && show('menu'); if (e.code === 'KeyE' && !e.repeat) gate(); if (mode === 'play' && KEY[e.code]) { keys[KEY[e.code]] = 1; e.preventDefault(); } });
+addEventListener('keyup', e => { if (KEY[e.code]) { keys[KEY[e.code]] = 0; if (mode === 'play') e.preventDefault(); } });
+function keyMove() {
+  if (ptr) return; let x = (keys.r || 0) - (keys.l || 0), y = (keys.d || 0) - (keys.u || 0); inp.down = !!keys.s;
+  if (view.land) [x, y] = [y, -x];                                             // 눕힌 화면: 화면 아래 = 밭의 x, 화면 왼쪽 = 밭의 y
+  const n = Math.hypot(x, y) || 1, b = w.b, go = b.down ? .7 : 9 * DT;
+  if (x || y) { inp.x = Math.max(.3, Math.min(9.7, b.x + x / n * go)); inp.y = Math.max(.1, Math.min(14.7, b.y + y / n * go)); if (!inp.down) { b.x = inp.x; b.y = inp.y; b.a = Math.atan2(y, x); } } else { inp.x = b.x; inp.y = b.y; }
+}
+// ── 판의 흐름
+for (const [k, on] of [['keydown', true], ['pointerdown', false]]) addEventListener(k, () => document.body.classList.toggle('kb', on), true);   // 고른 단추의 테두리는 키보드로 놀 때만
+const PANELS = ['menu', 'pause', 'opts', 'end', 'log'];
+function start(d) {
+  if (snd) { snd.end(); snd = Sound(ac); } $('#dial').classList.remove('hit'); day = d; w = S.make(d, d === 'sky' ? today() : seed++); ptr = null; keys = {}; inp = { down: false, x: 5, y: 11 };
+  floats = []; bits = []; rings = []; sink = gold = passed = 0; bell = buzzAt = 0; bank = { save: 0, pour: 0, t: 0 }; perf = 0; acc = 0; hint = 0; needle = -110; $('#goal').dataset.m = '';
+  document.body.classList.toggle('gate', !!w.o.gate); $('#clock').lastElementChild.innerHTML = (w.tide ? ['물때 시작', '물때 바뀜'] : w.o.night ? ['초저녁', '한밤', '새벽'] : ['아침', '한낮', '해 질 녘']).map(t => `<span>${t}</span>`).join('');
+  if (w.tide) say('물때마다 목표를 채우면\n하루가 이어진다', tide(), ...best[4] ? [] : [TIPS[4]]); else if (TIPS[d]) say(TIPS[d]); show('play');
+}
+function show(m) {
+  mode = m; for (const k of PANELS) $('#' + k).hidden = k !== m; for (const k of ['#dial', '#clock', '#stop', '#tagday']) $(k).hidden = m !== 'play'; $('#gate').hidden = m !== 'play' || !w.o.gate;
+  if (m !== 'play') { ptr = null; keys = {}; inp.down = false; lock = performance.now() + 600; stale = true; if (m === 'menu') menu(); (m === 'menu' ? $('#latch') : $(`#${m} .main`) || $(`#${m} button`))?.focus({ preventScroll: true }); } else document.activeElement?.blur();
+  last = 0; audio();
+}
+// 놀이 중 누르던 스페이스나 손가락이 새로 뜬 화면의 단추를 누르지 않게, 새로 누른 것만 받는다
+let lock = 0, stale = false;
+addEventListener('keydown', e => { if (mode !== 'play' && (e.code === 'Space' || e.code === 'Enter')) { stale = stale && e.repeat || performance.now() < lock; if (stale) e.preventDefault(); } }, true);
+addEventListener('keyup', e => { if (mode !== 'play' && e.code === 'Space' && stale) e.preventDefault(); }, true);
+addEventListener('click', e => { if (mode !== 'play' && performance.now() < lock - (mode === 'end' ? 0 : 250)) { e.preventDefault(); e.stopPropagation(); } }, true);
+const pause = () => mode === 'play' && show('pause'), resume = () => show('play'); let from = 'menu';
+document.addEventListener('visibilitychange', () => document.hidden && pause()); addEventListener('blur', pause);
+$('#stop').onclick = pause; $('#go').onclick = resume; $('#back').onclick = () => show(from);
+const all = (q, f) => document.querySelectorAll(q).forEach(b => b.onclick = f);
+all('[data-again]', () => start(day)); all('[data-menu]', () => { if (mode !== 'log' && day !== 'sky') pick = mode === 'end' && open(day + 1) ? day + 1 : day; show('menu'); }); all('[data-open]', () => { from = mode; show('opts'); });
+$('#sky').onclick = () => start('sky'); $('#tolog').onclick = () => { logs(); show('log'); };
+$('[data-next]').onclick = () => start(open(day + 1) ? day + 1 : day);
+
+// ── 시작 화면: 물때표에서 날을 고르고 빗장을 민다
+let pick = 0; while (open(pick + 1)) pick++;
+function moon(f) { const r = 9, k = Math.cos(f * 6.283); return `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.500" fill="#22303a"/><path d="M10 1A9 9 0 0 ${f < .5 ? 1 : 0} 10 19A${Math.abs(k) * r} 9 0 0 ${(k > 0) === (f < .5) ? 0 : 1} 10 1" fill="#e9e4d2"/></svg>`; }
+function menu() {
+  $('#sum').textContent = `딴 눈금 ${S.DAYS.reduce((a, _, d) => a + ticks(d), 0)}`; $('#go1').textContent = `밀어서 ${pick + 1}일째 열기`;
+  $('#days').innerHTML = NAMES.map((n, d) => `<button data-day="${d}" aria-pressed="${d === pick}" ${open(d) ? '' : 'disabled'}><span class="t">${d + 1}${moon((d + 1.3) / 14)}</span>${n}<span class="g">${open(d) ? [0, 1, 2].map(k => `<svg viewBox="0 0 13 12"><path d="M6.500 1l5.500 10h-11z" fill="${k < ticks(d) ? '#1B2226' : 'none'}" stroke="#1B2226" stroke-width="1.400"/></svg>`).join('') : S.DAYS[d] ? '잠김' : '준비 중'}</span></button>`).join('');
+  const sk = read('saltsky', {}); $('#sky').disabled = !ticks(2); $('#sky small').textContent = !ticks(2) ? '3일째를 넘기면 열림' : sk.d === today() ? `오늘 ${sk.n ? sk.n + '물때' : '첫 물때'}, ${num(sk.s)}` : '날마다 바뀜';
+  all('#days button', e => { pick = +e.currentTarget.dataset.day; menu(); $(`[data-day="${pick}"]`).focus(); });
+}
+{ const L = $('#latch'), B = $('#bar'); let x0 = null, far = 0, moved = false; const max = () => L.clientWidth * .15;
+  L.onpointerdown = e => { x0 = e.clientX; far = 0; moved = false; L.classList.add('drag'); L.setPointerCapture(e.pointerId); };
+  L.onpointermove = e => { if (x0 === null) return; far = Math.max(0, Math.min(max(), (e.clientX - x0) * L.clientWidth / L.getBoundingClientRect().width)); moved ||= Math.abs(e.clientX - x0) > 8; B.style.transform = `translateX(${far}px)`; };
+  const up = () => { if (x0 === null) return; x0 = null; L.classList.remove('drag'); B.style.transform = ''; if (moved) { drop = performance.now(); if (far > max() * .6) start(pick); } }; let drop = -1e3;
+  L.onpointerup = up; L.onpointercancel = () => { x0 = null; L.classList.remove('drag'); B.style.transform = ''; };
+  L.onclick = () => { if (performance.now() - drop > 80) start(pick); }; }
+
+// ── 끝: 소금 일지
+function finish() {
+  const n = w.tide?.n, g = w.tide ? n > 4 ? 3 : n > 2 ? 2 : n ? 1 : 0 : w.o.goal.filter(x => w.score >= x).length, old = read('saltsky', {}); let top;
+  if (w.tide) { top = old.d !== today() || w.score > old.s; if (top) keep('saltsky', { d: today(), n, s: Math.round(w.score) }); }
+  else if (top = w.score > (best[day] || 0)) { best[day] = Math.round(w.score); keep('saltbest', best.map(v => v || 0)); }
+  $('#stamp').src = `tex/stamp${g}.webp`; $('#stamp').alt = ['모자란 하루', '하루치 채움', '넉넉한 하루', '가득한 하루'][g]; $('#endday').textContent = w.tide ? `오늘의 하늘, ${n ? n + '물때 채움' : '첫 물때에서 끝남'}` : `${day + 1}일째, ${NAMES[day]}`;
+  $('#e1').textContent = num(w.score); $('#e1').className = w.score < 9.5 ? 'one' : ''; $('#e2').textContent = num(w.saved); $('#e3').textContent = num(w.melted);
+  const next = open(day + 1); $('[data-next]').textContent = next ? `${day + 2}일째로` : '한 판 더'; $('#end [data-again]').hidden = !next;
+  // 밭의 마지막 모습을 그대로 옮기고(놀던 방향), 비구름이 온 길을 얹는다
+  const L = view.land, z = 48, mp = $('#map'), x = mp.getContext('2d'), v = { W: L ? 15 * z : 10 * z, H: L ? 10 * z : 15 * z, land: L, s: z, ox: 0, oy: 0 }; cv.width = mp.width = v.W; cv.height = mp.height = v.H; art.field(w, v, clock, true); x.drawImage(cv, 0, 0); layout();
+  L ? x.setTransform(0, 1, -1, 0, v.W, 0) : x.setTransform(1, 0, 0, 1, 0, 0); const P = w.paths.filter(p => p.rained && p.lost > 1).sort((a, b) => b.lost - a.lost).slice(0, 3);
+  for (const p of P) { const line = (c, w, d) => { x.beginPath(); x.moveTo(p.x0 * z, p.y0 * z); x.lineTo(p.x1 * z, p.y1 * z); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.setLineDash(d); x.stroke(); x.setLineDash([]); }; x.beginPath(); x.arc(p.x1 * z, p.y1 * z, p.r * z, 0, 7); x.fillStyle = '#16202a55'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#9fd0dc'; x.stroke(); line('#16202ad0', 15, []); line('#9fd0dc', 6, [3, 13]); }
+  $('#cap').textContent = P.some(p => p.c?.storm) ? '가운데 점선은 태풍이, 나머지는 비구름이 온 길' : P.length ? P.length === 3 ? '소금을 가장 많이 녹인 비구름 셋이 온 길' : '점선은 비구름이 온 길, 동그라미는 소금이 녹은 자리' : '비에 녹은 소금이 없습니다';
+  if (top) { const t = document.createElement('canvas'), q = t.getContext('2d'); t.width = 200; t.height = 300; if (L) { q.translate(0, 300); q.rotate(-Math.PI / 2); } q.drawImage(mp, 0, 0, L ? 300 : 200, L ? 200 : 300); keep('saltlog', { ...read('saltlog', {}), [day]: t.toDataURL('image/jpeg', .75) }); }   // 일지에는 가장 잘한 판만 남긴다
+  show('end');
+}
+function logs() {
+  const L = read('saltlog', {}), sk = read('saltsky', {}), D = String(sk.d);
+  $('#logs').innerHTML = [...NAMES.keys(), 'sky'].map(d => { const a = d === 'sky', v = a ? sk.s : best[d]; return `<div>${L[d] ? `<img src="${L[d]}" alt="">` : '<i></i>'}<b>${a ? '오늘의 하늘' : NAMES[d]}</b>${v ? num(v) + (a ? `<br>${+D.slice(4, 6)}월 ${+D.slice(6)}일` : '') : '아직 없음'}</div>`; }).join('');
+}
+$('#save').onclick = () => {                                                    // 일지 한 장을 그림 파일로. 휴대폰은 나누기 창, 나머지는 내려받기
+  const m = $('#map'), c = document.createElement('canvas'), x = c.getContext('2d'), p = 40, st = $('#stamp'); c.width = m.width + p * 2; c.height = m.height + p * 2 + 130;
+  x.fillStyle = '#22303a'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#d9d6cb'; x.fillRect(p - 8, p - 8, m.width + 16, m.height + 16); x.drawImage(m, p, p);
+  const y = m.height + p * 2; x.fillStyle = '#F2EFE6'; x.font = '40px Stamp'; x.fillText('소금 거울', p, y + 42); x.font = '700 22px Print'; x.fillText($('#endday').textContent, p, y + 78); x.fillText('소금값 ' + $('#e1').textContent, p, y + 108); x.drawImage(st, c.width - p - 130, y - 6, 130, 130 * st.naturalHeight / st.naturalWidth);
+  c.toBlob(async b => {
+    const f = new File([b], '소금일지.png', { type: 'image/png' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3);
+  });
+};
+const say = (...L) => { floats = floats.filter(f => f.big !== 2); for (const s of L) floats.push({ big: 2, s, t: 4 }); }, said = () => floats.find(f => f.big === 2);   // 밭 가운데에 차례로 잠깐 뜨는 한마디
+const tide = () => `${w.tide.n + 1}물때, ${NAMES[w.tide.day]}\n${TIPS[w.tide.day]}`;
+function float(big, v, x, y) {                                                  // 떠 있는 같은 숫자가 있으면 거기에 더한다(겹쳐 쌓이지 않게)
+  let f = floats.find(f => f.big === big); if (!f) floats.push(f = { big, v: 0 }); f.v += v; f.s = (big ? '1.5배 +' : '+') + num(f.v); f.x = x; f.y = y; f.t = 1.2;
+}
+// ── 소리·진동·튀는 알갱이
+let ac = null, snd = null, bits = [], rings = [], sink = 0, gold = 0, bell = 0, passed = 0, buzzAt = 0;
+const set = { snd: 1, vib: 1, calm: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, left: 0, lite: 0 }; try { Object.assign(set, JSON.parse(localStorage.saltset || '{}')); } catch { }
+const shake = p => { try { navigator.vibrate?.(p); } catch { } };
+let busy = 0;
+function buzz(p) {                                                              // 새 진동은 앞의 것을 끊는다. 그래서 끝나기를 기다렸다 울리고, 긁는 떨림(4)은 그냥 건너뛴다
+  const t = performance.now(); if (!set.vib || mode !== 'play') return;
+  if (t < busy) { if (p !== 4) setTimeout(buzz, busy - t + 25, p); return; }
+  busy = t + [].concat(p).reduce((a, b) => a + b) + 5; shake(p);
+}
+const on = () => set.snd && ac?.state === 'running' ? snd : null;               // 멈춘 장치에 예약하면 밀렸다가 한꺼번에 터진다
+const now = () => ac.currentTime + .01, sideOf = c => toScreen(c.tx, c.ty)[0] / view.W * 1.6 - .8;
+function audio() {                                                              // 단추를 누른 순간에만 소리를 켤 수 있다
+  if (!ac && set.snd && mode === 'play') try { ac = new (window.AudioContext || webkitAudioContext)(); snd = Sound(ac); } catch { ac = snd = null; }
+  if (ac) mode === 'play' && set.snd ? ac.resume() : ac.suspend();
+}
+const SW = [['snd', '소리', '켜짐', '꺼짐'], ['vib', '진동', '켜짐', '꺼짐'], ['calm', '움직임', '줄임', '보통'], ['left', '단추 자리', '왼손', '오른손'], ['lite', '화질', '가볍게', '자동']];
+function label() {
+  for (const [k, , a, b] of SW) document.querySelectorAll(`[data-set=${k}]`).forEach(e => { e.querySelector('b').textContent = set[k] ? a : b; e.setAttribute('aria-pressed', !!set[k]); e.hidden = k === 'vib' && !navigator.vibrate; });
+  document.body.classList.toggle('calm', !!set.calm); document.body.classList.toggle('left', !!set.left);
+}
+$('#sw').innerHTML = SW.map(([k, n]) => `<button class="tag" data-set="${k}"><span>${n}</span><b></b></button>`).join('');
+document.querySelectorAll('[data-set]').forEach(e => e.onclick = () => { const k = e.dataset.set; set[k] = set[k] ? 0 : 1; try { localStorage.saltset = JSON.stringify(set); } catch { } label(); if (k === 'vib' && set.vib) shake(25); if (k === 'lite') { scale = top2(); layout(); } if (k === 'snd' && snd && !set.snd) { snd.end(); snd = Sound(ac); } });
+label();
+function fly(n, x, y, a, sp, big) { if (set.calm) return; for (; n > 0 && bits.length < 150; n--) { const q = a + (Math.random() - .5) * 1.1, v = sp * (.5 + Math.random()); bits.push({ x: x + (Math.random() - .5) * .3, y: y + (Math.random() - .5) * .3, vx: Math.cos(q) * v, vy: Math.sin(q) * v, t: .25 + Math.random() * .25, r: big ? .13 : .08, q: Math.random() * 6 | 0 }); } }
+function feel() {                                                               // 규칙 한 걸음마다
+  const b = w.b, L = S.load(w) / S.CAP, c = Math.cos(b.a), s = Math.sin(b.a), big = b.cut[3];
+  if (big && Math.random() < big * .08) { const q = (Math.random() - .5) * S.BW; fly(1 + big / 8, b.x + c * .5 - s * q, b.y + s * .5 + c * q, b.a, 2.5 + b.v0 * .3, 1); }
+  if (big > 2 && clock > buzzAt) { buzzAt = clock + .045; buzz(4); }
+  bits = bits.filter(p => (p.t -= DT) > 0); for (const p of bits) { p.x += p.vx * DT; p.y += p.vy * DT; p.vx *= .9; p.vy *= .9; }
+  rings = rings.filter(r => (r.t += DT) < .5); sink = Math.max(0, sink - DT * 5); gold = Math.max(0, gold - DT * 2.5);
+  const o = on(); if (o) { b.down && b.v0 > .1 ? o.scrape(now(), b.v0, L, b.cut) : o.still(now()); o.ambient(now(), w.clouds.some(q => !q.white && q.d <= 0 && q.st < S.STAY + S.RAIN), w.wind !== null); }
+  const g = goals().filter(x => got() >= x).length; if (g > passed) { passed = g; on()?.stamp(now()); buzz(30); const e = $('#dial'); e.classList.remove('hit'); e.offsetWidth; e.classList.add('hit'); setTimeout(() => e.classList.remove('hit'), 700); }
+}
+function events() {
+  for (const e of w.ev) {
+    if (e.k === 'down') { rings.push({ x: w.b.x, y: w.b.y, t: 0 }); on()?.down(now()); buzz(8); }
+    else if (e.k === 'spill') { on()?.spill(now()); buzz(15); fly(24, w.b.x - Math.sin(w.b.a) * e.side * 1.3, w.b.y + Math.cos(w.b.a) * e.side * 1.3, w.b.a + e.side * 1.57, 6, 1); }
+    else if (e.k === 'pour') { if (e.kg > .02) on()?.pour(now(), e.kg); if (e.kg > .3) { fly(2, 5 + (Math.random() - .5) * 2.4, -.1, -1.57, 5, 1); if (sink <= 0) buzz(25); sink = 1; } }
+    else if (e.k === 'save') { gold = 1; if (clock > bell) { bell = clock + 1.5; on()?.bell(now()); buzz([12, 40, 12]); } }
+    else if (e.k === 'stop') on()?.thunder(now(), sideOf(e.c)); else if (e.k === 'rain') on()?.rain(now(), sideOf(e.c), e.c.storm ? w.T - w.t : S.RAIN);
+    else if (e.k === 'gate') { on()?.gate(now()); buzz(15); }
+    else if (e.k === 'order') { on()?.stamp(now()); on()?.bell(now() + .15); buzz(30); say(`${SALT[e.q.s]} 주문 채움\n덤 +${e.q.plus}`); }
+    else if (e.k === 'tide') { passed = 0; on()?.stamp(now()); buzz(30); document.body.classList.toggle('gate', !!w.o.gate); say(tide()); }
+    else if (e.k === 'wind') say('바람이 바뀐다');
+    if (e.k === 'save') bank.save += e.v; else if (e.k === 'pour') bank.pour += e.v;
+    else if (e.k === 'rain' && !day && w.saved < 10 && w.paths.filter(p => p.rained).length === 3) hint = -1;   // 세 번 맞도록 못 피하면 다음 구름 때 물길이 반짝
+  }
+  w.ev.length = 0; if (hint === -1 && w.clouds.some(c => c.d > 4)) hint = 3;
+  bank.t += DT; if (bank.t > .4) { bank.t = 0; if (bank.save > 1) float(1, bank.save, w.b.x, Math.max(1.8, w.b.y)); if (bank.pour > 1) float(0, bank.pour, 5, -1.1); bank.save = bank.pour = 0; }
+  const q = said(); floats = floats.filter(f => f.big === 2 && f !== q || (f.t -= DT) > 0); if (hint > 0) hint -= DT;
+}
+function frame(now) {
+  requestAnimationFrame(frame); if (mode !== 'play') return;
+  const d = last ? (now - last) / 1000 : 0; last = now; if (d > 0 && d < 1) { perf = d > .022 ? perf + 1 : Math.max(0, perf - 1); if (perf > 45 && scale > 1) { scale = Math.max(1, scale - .25); perf = 0; layout(); } }
+  acc = Math.min(acc + d, .1); while (acc >= DT && !w.over) { acc -= DT; clock += DT; keyMove(); S.step(w, inp, DT); inp.gate = false; feel(); events(); }
+  draw(); if (w.over) finish();
+}
+function draw() {
+  const b = w.b, c = art.c2; let hand = [b.x - Math.cos(b.a) * 2, b.y - Math.sin(b.a) * 2]; if (ptr && ptr.touch) hand = toField(ptr.x, ptr.y);
+  art.field(w, view, clock); art.top(w, view, scale, { hand, bits, rings, gold, sink, hint, clock, still: set.calm }); c.textAlign = 'center';
+  for (const f of floats) if (f.big === 2) {
+    if (f !== said()) continue;
+    const [x, y] = toScreen(5, 7.5), z = Math.min(48, view.W / 15, view.H / 12); c.globalAlpha = Math.min(1, f.t * 2, (4 - f.t) * 5); c.font = `900 ${z}px Print,serif`; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#1b100a'; c.fillStyle = '#fff'; const L = f.s.split('\n'); L.forEach((s, i) => { const yy = y + (i - (L.length - 1) / 2) * z * 1.35 + z * .35 - 40; c.strokeText(s, x, yy); c.fillText(s, x, yy); });
+  } else { let [x, y] = toScreen(f.x, f.y); c.globalAlpha = Math.min(1, f.t * 2); c.font = `900 ${f.big ? 24 : 19}px Print,serif`; const hw = c.measureText(f.s).width / 2 + 6; x = Math.max(hw, Math.min(view.W - hw, x)); c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1b100a'; c.fillStyle = f.big ? '#ffc861' : '#fff'; const rise = (1.2 - f.t) * 30, yy = Math.max(28, view.land ? y + (f.big ? -16 - rise : 16 + rise) : y - rise); c.strokeText(f.s, x, yy); c.fillText(f.s, x, yy); }
+  c.globalAlpha = 1; hud();
+}
+addEventListener('resize', () => { const l = view?.land; layout(); if (view.land !== l) { ptr = null; inp.down = false; } else if (ptr) aim(); });
+scale = top2(); layout(); show('menu'); lock = 0;
+const fail = s => { $('#menu').innerHTML = `<h2>소금 거울</h2><p>${s}</p>`; };
+if (!art) fail('이 브라우저에서는 그림을 그릴 수 없습니다. 크롬이나 사파리 새 판으로 열어 주세요.');
+else Promise.all([art.load(), document.fonts.load('900 20px Print'), document.fonts.load('30px Stamp')]).then(() => { requestAnimationFrame(frame); window.game.ready = true; }, () => fail('그림을 다 받지 못했습니다. 새로고침해 주세요.'));
+window.game = { get sound() { return ac?.state; }, get bits() { return bits.length; }, get scale() { return scale; }, start, get w() { return w; }, get view() { return view; }, get mode() { return mode; }, toScreen };
+}
+</script></body></html>
