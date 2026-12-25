@@ -122,15 +122,22 @@ function start(d) {
   if (w.tide) say('물때마다 목표를 채우면\n하루가 이어진다', tide(), ...best[4] ? [] : [TIPS[4]]); else if (TIPS[d]) say(TIPS[d]); show('play');
 }
 function show(m) {
+  screen++;
   mode = m; for (const k of PANELS) $('#' + k).hidden = k !== m; for (const k of ['#dial', '#clock', '#stop', '#tagday']) $(k).hidden = m !== 'play'; $('#gate').hidden = m !== 'play' || !w.o.gate;
   if (m !== 'play') { ptr = null; keys = {}; inp.down = false; lock = performance.now() + 600; stale = true; if (m === 'menu') menu(); (m === 'menu' ? $('#latch') : $(`#${m} .main`) || $(`#${m} button`))?.focus({ preventScroll: true }); } else document.activeElement?.blur();
   last = 0; audio();
 }
 // 놀이 중 누르던 스페이스나 손가락이 새로 뜬 화면의 단추를 누르지 않게, 새로 누른 것만 받는다
-let lock = 0, stale = false;
+let lock = 0, stale = false, screen = 0, hit = null, twice = false;                              // hit: 앞서 누른 자리와 때, 그때의 화면
 addEventListener('keydown', e => { if (mode !== 'play' && (e.code === 'Space' || e.code === 'Enter')) { stale = stale && e.repeat || performance.now() < lock; if (stale) e.preventDefault(); } }, true);
 addEventListener('keyup', e => { if (mode !== 'play' && e.code === 'Space' && stale) e.preventDefault(); }, true);
-addEventListener('click', e => { if (mode !== 'play' && performance.now() < lock - (mode === 'end' ? 0 : 250)) { e.preventDefault(); e.stopPropagation(); } }, true);
+addEventListener('pointerdown', e => {                                            // 이어 누르기: 화면이 바뀌었는데 같은 자리를 또 누름. click이 안 나는 잠긴 칸을 눌러도 여기는 온다
+  twice = !!hit && hit.screen !== screen && e.timeStamp - hit.t < 900 && Math.hypot(e.clientX - hit.x, e.clientY - hit.y) < 40;
+  if (twice) hit.t = e.timeStamp;                                                // 손을 멈출 때까지 막는다
+}, true);
+addEventListener('click', e => {
+  if (e.detail && twice || mode !== 'play' && performance.now() < lock - (mode === 'end' ? 0 : 250)) { e.preventDefault(); e.stopPropagation(); } else hit = { x: e.clientX, y: e.clientY, t: e.timeStamp, screen };
+}, true);
 const pause = () => mode === 'play' && show('pause'), resume = () => show('play'); let from = 'menu';
 document.addEventListener('visibilitychange', () => document.hidden && pause()); addEventListener('blur', pause);
 $('#stop').onclick = pause; $('#go').onclick = resume; $('#back').onclick = () => show(from);
