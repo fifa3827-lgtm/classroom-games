@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>바람의 우편선</title>
+<meta name="description" content="색을 잃은 하늘섬에 계절의 편지를 배달하는 3D 활공 모험">
+<meta name="theme-color" content="#23305a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.png?v=2612310029"><link rel="apple-touch-icon" href="icon.png?v=2612310029"><link rel="stylesheet" href="style.css?v=2612310029">
+</head>
+<body>
+<canvas id="gl" aria-label="게임 화면"></canvas>
+<div id="cine" hidden><i class="bar t"></i><i class="bar b"></i><p id="cap" aria-live="polite"></p><h2 id="cineEnd"></h2><button id="skip" class="ghost">건너뛰기</button></div>
+
+<div id="hud" hidden>
+  <div class="hl"><div id="hearts" aria-label="마음"></div><div id="winds" aria-label="바람"></div></div>
+  <div class="hc"><div id="prog"><i id="ship"></i></div><div id="bossbar" hidden></div></div>
+  <div class="hr"><span class="seedn"><svg viewBox="0 0 24 24"><use href="#i-seed"/></svg><b id="seedN">0</b></span><button id="bPause" class="ico" aria-label="멈춤"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></div>
+  <div id="pop" aria-live="polite"></div>
+  <div id="say" hidden><b></b><span></span></div>
+  <div id="stick" hidden><i></i></div>
+  <button id="bGust" class="gust" aria-label="돌풍"><svg viewBox="0 0 24 24"><use href="#i-wind"/></svg><span>돌풍</span></button>
+</div>
+
+<section id="load" class="scr"><div class="logo sm"><small>계절을 나르는 하늘 배달</small><h1>바람의 우편선</h1></div><div class="lbar"><i></i></div><p id="loadMsg">구름을 띄우는 중</p></section>
+<section id="title" class="scr" hidden><div class="logo"><small>계절을 나르는 하늘 배달</small><h1>바람의 우편선</h1></div><button id="bStart" class="big">누르면 시작</button><p class="hint">소리를 켜고 하면 더 좋아요</p></section>
+
+<section id="map" class="scr" hidden>
+  <header><div class="ct"><small id="mapSub"></small><h2 id="mapName"></h2></div><nav><span class="seedn"><svg viewBox="0 0 24 24"><use href="#i-seed"/></svg><b id="mapSeed">0</b></span><button data-go="shop">정비소</button><button data-go="box">편지함</button><button id="bIntro">이야기</button><button id="bMute" aria-pressed="false">소리 끄기</button><button id="bFull">전체 화면</button></nav></header>
+  <div class="env"><div class="tabs" id="tabs" role="tablist"></div><div class="stops" id="stops"></div><div class="go"><p id="stInfo"></p><button id="bGo" class="big">출발</button></div></div>
+</section>
+<section id="pause" class="scr dim" hidden><div class="card"><h2>잠시 쉬어요</h2><div class="col"><button id="bResume" class="big">계속 날기</button><button id="bRetry">처음부터 다시</button><button id="bMute2">소리 끄기</button><button id="bFull2">전체 화면</button><button id="bQuit">지도로</button></div></div></section>
+<section id="result" class="scr dim" hidden><div class="card wide"><small id="rSub"></small><h2 id="rName"></h2><div class="stamps" id="rStamps"></div><dl id="rList"></dl><p id="rNote"></p><div class="row"><button id="bAgain">다시 날기</button><button id="bNext" class="big">다음</button></div></div></section>
+<section id="letter" class="scr dim" hidden><article class="paper"><header><p>보내는 이 <b id="lFrom"></b></p><p>받는 이 <b id="lTo"></b></p><i class="pm" id="lPm"></i></header><div id="lBody"></div><button id="bLetter" class="big">접어 두기</button></article></section>
+<section id="box" class="scr dim" hidden><div class="card wide"><h2>편지함</h2><div id="boxList"></div><button data-go="map" class="big">닫기</button></div></section>
+<section id="shop" class="scr dim" hidden><div class="card wide"><h2>정비소</h2><p class="have">가진 씨앗 <b id="shopSeed">0</b></p><div id="ups"></div><h3>돛 색</h3><div id="sails"></div><button data-go="map" class="big">닫기</button></div></section>
+<div id="err" hidden></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-seed" viewBox="0 0 24 24"><g fill="#ffcf5a"><ellipse cx="12" cy="6" rx="3" ry="4.4"/><ellipse cx="12" cy="6" rx="3" ry="4.4" transform="rotate(72 12 12)"/><ellipse cx="12" cy="6" rx="3" ry="4.4" transform="rotate(144 12 12)"/><ellipse cx="12" cy="6" rx="3" ry="4.4" transform="rotate(216 12 12)"/><ellipse cx="12" cy="6" rx="3" ry="4.4" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="2.6" fill="#fff8e4"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M2 9h11a3.2 3.2 0 1 0-3-4.4M2 13h16.5a3 3 0 1 1-2.8 4M2 17h8a2.4 2.4 0 1 1-2.2 3.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5 4 12.6A5 5 0 0 1 11 5.5l1 1 1-1a5 5 0 0 1 7 7.1z"/></symbol>
+</svg>
+<script src="game.js?v=2612310029"></script>
+</body>
+</html>
